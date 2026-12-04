@@ -69,6 +69,31 @@ def get_backtest(games, half_life):
     return sc.backtest(games, half_life=half_life)
 
 
+@st.cache_data
+def logo_src(team):
+    # a conference team's logo as text the page can show without a separate file ("" if we don't have it)
+    path = f"assets/logos/{team}.png"
+    if not team or not os.path.exists(path):
+        return ""
+    with open(path, "rb") as f:
+        data = f.read()
+    kind = "webp" if data[:4] == b"RIFF" else "png"  # the files are really WebP pictures
+    return f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
+
+
+def logo_html(opp_key, url, name, size=44):
+    # our saved logo for conference teams, the website's logo for everyone else,
+    # and a circle with the school's initials if there is no logo at all
+    src = logo_src(opp_key) if isinstance(opp_key, str) else ""
+    if not src and isinstance(url, str) and url:
+        src = url
+    if src:
+        return f'<img class="team-logo" src="{src}" style="width:{size}px;height:{size}px">'
+    words = [w for w in str(name).replace("(", "").split() if w[0].isupper()]
+    initials = "".join(w[0] for w in words[:2]) or "?"
+    return f'<div class="team-initials" style="width:{size}px;height:{size}px">{initials}</div>'
+
+
 try:
     games, players, goals, rosters = get_data()
 except FileNotFoundError:
@@ -106,14 +131,14 @@ if us not in prof.index:
 
 # ---------- header ----------
 # a navy banner with the banyan logo, like the Mighty Banyans website
-logo_html = ""
+header_logo = ""
 if os.path.exists("assets/logos/ncf.png"):
     with open("assets/logos/ncf.png", "rb") as f:
-        logo_html = f'<img src="data:image/webp;base64,{base64.b64encode(f.read()).decode()}" height="64">'
+        header_logo = f'<img src="data:image/webp;base64,{base64.b64encode(f.read()).decode()}" height="64">'
 st.markdown(f"""
 <div style="background:{NAVY}; border-bottom:5px solid {GOLD}; border-radius:10px;
             padding:14px 22px; display:flex; align-items:center; gap:18px; margin-bottom:8px;">
-  {logo_html}
+  {header_logo}
   <div>
     <div style="color:{GOLD}; font-size:0.85rem; font-weight:700; letter-spacing:2px;">MIGHTY BANYANS MEN'S SOCCER</div>
     <div style="color:white; font-size:1.9rem; font-weight:800; line-height:1.2;">Sun Conference Scouting</div>
@@ -137,8 +162,6 @@ st.markdown(f"""<style>
   border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(12,35,64,.06); transition: all .2s; }}
 [data-testid="stMetric"]:hover {{ transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,35,64,.12); }}
 [data-testid="stMetricValue"] {{ font-weight: 800; }}
-[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 12px; transition: box-shadow .2s; }}
-[data-testid="stVerticalBlockBorderWrapper"]:hover {{ box-shadow: 0 6px 18px rgba(12,35,64,.10); }}
 .stButton button {{ border-radius: 10px; font-weight: 700; transition: all .15s; }}
 .stButton button:hover {{ transform: translateY(-1px); box-shadow: 0 4px 12px rgba(12,35,64,.18); }}
 h2, h3 {{ letter-spacing: -0.3px; }}
@@ -205,6 +228,90 @@ h2, h3 {{ letter-spacing: -0.3px; }}
 .odds div {{ display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }}
 </style>""", unsafe_allow_html=True)
 
+# ---------- motion ----------
+# Small animations so the page feels alive: things slide, fill and count up when they appear.
+# CSS animations are "keyframes": the look at the start (from) and at the end (to), and the browser
+# fills in the frames in between. Each animation exists twice (an "a" and a "b" copy): when you pick
+# another opponent the app swaps a for b, and because the name changed the browser plays it again.
+# (Otherwise Streamlit just changes the numbers in place and nothing moves.)
+motion_css = ""
+for v in ["a", "b"]:
+    motion_css += f"""
+@keyframes grow-{v} {{ from {{ width: 0; }} }}
+@keyframes count-{v} {{ from {{ --num: 0; }} to {{ --num: var(--to); }} }}
+@keyframes in-left-{v} {{ from {{ opacity: 0; transform: translateX(-60px) rotate(-12deg) scale(.7); }} }}
+@keyframes in-right-{v} {{ from {{ opacity: 0; transform: translateX(60px) rotate(12deg) scale(.7); }} }}
+@keyframes pop-{v} {{ 0% {{ opacity: 0; transform: scale(.6); }} 70% {{ transform: scale(1.08); }} 100% {{ opacity: 1; transform: scale(1); }} }}
+@keyframes up-{v} {{ from {{ opacity: 0; transform: translateY(14px); }} }}
+.anim-{v} .mu-left .team-logo, .anim-{v} .mu-left .team-initials {{ animation: in-left-{v} .7s cubic-bezier(.2,.9,.3,1.2) both; }}
+.anim-{v} .mu-right .team-logo, .anim-{v} .mu-right .team-initials {{ animation: in-right-{v} .7s cubic-bezier(.2,.9,.3,1.2) both; }}
+.anim-{v} .count {{ animation: count-{v} 1.1s cubic-bezier(.2,.8,.2,1) forwards; }}
+.anim-{v} .seg {{ animation: grow-{v} 1s cubic-bezier(.2,.8,.2,1) both; }}
+.anim-{v} .seg:nth-child(2) {{ animation-delay: .15s; }}
+.anim-{v} .seg:nth-child(3) {{ animation-delay: .3s; }}
+.anim-{v} .chip {{ animation: pop-{v} .5s ease both; }}
+.anim-{v} .mu-sub, .anim-{v} .mu-label {{ animation: up-{v} .6s ease both; }}
+"""
+st.markdown(f"""<style>
+/* a number that can be animated (needed for the count-up) */
+@property --num {{ syntax: '<integer>'; initial-value: 0; inherits: false; }}
+.count {{ counter-reset: num var(--num); --num: var(--to); }}
+.count::after {{ content: counter(num); }}
+{motion_css}
+@keyframes fade-up {{ from {{ opacity: 0; transform: translateY(16px); }} }}
+@keyframes slide-in {{ from {{ opacity: 0; transform: translateX(-24px); }} }}
+@keyframes grow {{ from {{ width: 0; }} }}
+@keyframes shimmer {{ 0% {{ background-position: -400px 0; }} 100% {{ background-position: 400px 0; }} }}
+@keyframes pulse {{ 0%, 100% {{ box-shadow: 0 0 0 4px rgba(179,155,90,.35); }} 50% {{ box-shadow: 0 0 0 10px rgba(179,155,90,.12); }} }}
+/* every tab fades up when you open it */
+.stTabs [data-baseweb="tab-panel"] {{ animation: fade-up .45s ease both; }}
+/* schedule: tiles pop, game cards slide in one after another, the odds bar fills, logos pulse */
+.stat-tile {{ animation: fade-up .5s ease both; }}
+.stat-tile:nth-child(2) {{ animation-delay: .06s; }} .stat-tile:nth-child(3) {{ animation-delay: .12s; }}
+.stat-tile:nth-child(4) {{ animation-delay: .18s; }}
+.game-card {{ animation: slide-in .45s ease both; }}
+.odds div {{ animation: grow 1.1s cubic-bezier(.2,.8,.2,1) both; }}
+.next-teams .team-logo, .next-teams .team-initials {{ animation: pulse 2.6s ease-in-out infinite; }}
+/* the opponent picker: the picked team's card glows gold */
+.st-key-opp_cards [data-testid="stVerticalBlock"]:has(> .stElementContainer [data-testid="stBaseButton-primary"]) {{
+  border-color: {GOLD} !important; box-shadow: 0 0 0 3px rgba(179,155,90,.35), 0 10px 24px rgba(12,35,64,.15);
+  transform: translateY(-3px); }}
+.st-key-opp_cards [data-testid="stVerticalBlock"]:has(> .stElementContainer .stButton) {{ transition: all .25s ease; }}
+.st-key-opp_cards [data-testid="stVerticalBlock"]:has(> .stElementContainer .stButton):hover {{ transform: translateY(-3px); }}
+.st-key-opp_cards img {{ transition: transform .3s ease; }}
+.st-key-opp_cards [data-testid="stVerticalBlock"]:has(> .stElementContainer .stButton):hover img {{ transform: scale(1.15) rotate(-4deg); }}
+
+/* scout: the match-up card */
+.matchup {{ background: radial-gradient(circle at 50% 0%, #1d3a63 0%, {NAVY} 60%); border-radius: 18px;
+  border-bottom: 5px solid {GOLD}; padding: 18px 22px 20px; color: white; box-shadow: 0 10px 30px rgba(12,35,64,.25);
+  margin-bottom: 10px; overflow: hidden; }}
+.mu-top {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
+.mu-team {{ width: 150px; text-align: center; }}
+.mu-team .team-logo, .mu-team .team-initials {{ background: white; border-radius: 50%; padding: 10px;
+  box-shadow: 0 0 0 4px rgba(179,155,90,.35); margin: 0 auto; }}
+.mu-name {{ font-weight: 800; margin-top: 8px; }}
+.mu-sub {{ color: #d9d2bd; font-size: .82rem; }}
+.mu-center {{ flex: 1; text-align: center; }}
+.mu-label {{ color: {GOLD}; font-weight: 800; letter-spacing: 3px; font-size: .78rem; }}
+.mu-big {{ font-size: 4.2rem; font-weight: 900; line-height: 1; margin: 4px 0; }}
+.mu-big small {{ font-size: 2rem; color: {GOLD}; }}
+.mu-score {{ font-size: 1.05rem; font-weight: 700; }}
+.prob {{ display: flex; height: 34px; border-radius: 999px; overflow: hidden; margin-top: 16px; background: rgba(255,255,255,.08); }}
+.seg {{ display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800;
+  white-space: nowrap; overflow: hidden; position: relative; }}
+.seg-win {{ background: linear-gradient(90deg, #23874c, #34b36a); }}
+.seg-tie {{ background: linear-gradient(90deg, #848d97, #a7afb8); }}
+.seg-loss {{ background: linear-gradient(90deg, #b93434, #e25b5b); }}
+.seg:after {{ content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+  background-size: 400px 100%; animation: shimmer 2.8s linear infinite; }}
+.chips {{ display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }}
+.chip {{ background: rgba(255,255,255,.1); border: 1px solid rgba(179,155,90,.6); border-radius: 999px;
+  padding: 4px 12px; font-weight: 700; font-size: .85rem; }}
+.chip b {{ color: {GOLD}; margin-left: 4px; }}
+@media (max-width: 700px) {{ .mu-team {{ width: 90px; }} .mu-big {{ font-size: 3rem; }} }}
+@media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; transition: none !important; }} }}
+</style>""", unsafe_allow_html=True)
+
 tab_scout, tab_schedule, tab_conf, tab_wins, tab_players = st.tabs(
     ["🔍 Scout an opponent", "📅 Schedule", "🏆 Conference rankings", "💡 What wins games", "⚽ Players"])
 
@@ -253,25 +360,31 @@ with tab_scout:
     chances = sc.result_chances(our_xg, their_xg)
     st.subheader(f"{our_name} vs {opp_name}: what to expect")
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Chance to win", f"{chances['Win']:.0f}%")
-    m2.metric("Chance to tie", f"{chances['Tie']:.0f}%")
-    m3.metric("Chance to lose", f"{chances['Loss']:.0f}%")
-    m4.metric("Expected score", f"{our_xg:.1f} – {their_xg:.1f}")
-
-    bar = pd.DataFrame({"Result": list(chances), "Chance": [round(v, 1) for v in chances.values()],
-                        "game": ""})
-    st.altair_chart(
-        alt.Chart(bar).mark_bar(height=34).encode(
-            x=alt.X("Chance:Q", stack="normalize", axis=None),
-            y=alt.Y("game:N", axis=None),
-            color=alt.Color("Result:N", scale=RESULT_COLORS, legend=alt.Legend(orient="bottom", title=None)),
-            order=alt.Order("order:Q"),
-            tooltip=["Result", alt.Tooltip("Chance:Q", format=".0f", title="Chance (%)")],
-        ).transform_calculate(order="indexof(['Win','Tie','Loss'], datum.Result)").properties(height=60),
-        width="stretch")
-    scores = ", ".join(f"**{a}-{b}** ({p:.0f}%)" for a, b, p in sc.likely_scores(our_xg, their_xg))
-    st.markdown(f"Most likely final scores: {scores}")
+    # every time the opponent or the venue changes, switch the animations from the "a" copy to the
+    # "b" copy (or back), so they play again (see the motion part at the top)
+    if st.session_state.get("mu_sig") != (opp, venue):
+        st.session_state["mu_sig"] = (opp, venue)
+        st.session_state["mu_flip"] = not st.session_state.get("mu_flip", False)
+    v = "a" if st.session_state["mu_flip"] else "b"
+    w, t, l = round(chances["Win"]), round(chances["Tie"]), round(chances["Loss"])
+    venue_word = {"home": "AT HOME", "away": "AWAY", "neutral": "NEUTRAL SITE"}[venue]
+    chips = "".join(f'<span class="chip" style="animation-delay:{0.5 + 0.12 * i:.2f}s">{a}-{b}<b>{p:.0f}%</b></span>'
+                    for i, (a, b, p) in enumerate(sc.likely_scores(our_xg, their_xg)))
+    # the match-up card: logos fly in, the chance to win counts up, the bar fills from the left
+    st.markdown(
+        f'<div class="matchup anim-{v}"><div class="mu-top">'
+        f'<div class="mu-team mu-left">{logo_html(us, "", our_name, size=84)}<div class="mu-name">{our_name}</div>'
+        f'<div class="mu-sub">expects {our_xg:.1f} goals</div></div>'
+        f'<div class="mu-center"><div class="mu-label">CHANCE TO WIN · {venue_word}</div>'
+        f'<div class="mu-big"><span class="count" style="--to:{w}"></span><small>%</small></div>'
+        f'<div class="mu-score">Expected score {our_xg:.1f} – {their_xg:.1f}</div></div>'
+        f'<div class="mu-team mu-right">{logo_html(opp, "", opp_name, size=84)}<div class="mu-name">{opp_name}</div>'
+        f'<div class="mu-sub">expects {their_xg:.1f} goals</div></div></div>'
+        f'<div class="prob"><div class="seg seg-win" style="width:{chances["Win"]}%">Win {w}%</div>'
+        f'<div class="seg seg-tie" style="width:{chances["Tie"]}%">Tie {t}%</div>'
+        f'<div class="seg seg-loss" style="width:{chances["Loss"]}%">Loss {l}%</div></div>'
+        f'<div class="chips"><span class="mu-sub" style="align-self:center">Most likely scores:</span>{chips}</div>'
+        f'</div>', unsafe_allow_html=True)
 
     # --- head to head ---
     h2h = sc.head_to_head(games, us, opp)
@@ -450,31 +563,6 @@ STRIP_COLORS = alt.Scale(domain=["Win", "Tie", "Loss", "Not played yet"],
                          range=["#2e9e5b", "#9aa3ad", "#d64545", "#e8e3d3"])
 
 
-@st.cache_data
-def logo_src(team):
-    # a conference team's logo as text the page can show without a separate file ("" if we don't have it)
-    path = f"assets/logos/{team}.png"
-    if not team or not os.path.exists(path):
-        return ""
-    with open(path, "rb") as f:
-        data = f.read()
-    kind = "webp" if data[:4] == b"RIFF" else "png"  # the files are really WebP pictures
-    return f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
-
-
-def logo_html(opp_key, url, name, size=44):
-    # our saved logo for conference teams, the website's logo for everyone else,
-    # and a circle with the school's initials if there is no logo at all
-    src = logo_src(opp_key) if isinstance(opp_key, str) else ""
-    if not src and isinstance(url, str) and url:
-        src = url
-    if src:
-        return f'<img class="team-logo" src="{src}" style="width:{size}px;height:{size}px">'
-    words = [w for w in str(name).replace("(", "").split() if w[0].isupper()]
-    initials = "".join(w[0] for w in words[:2]) or "?"
-    return f'<div class="team-initials" style="width:{size}px;height:{size}px">{initials}</div>'
-
-
 def stat_tiles(sched):
     # the four numbers at the top: record, conference record, conference points, goals
     played = sched[sched["result"].isin(["W", "T", "L"])]
@@ -576,7 +664,10 @@ def game_list(sched, extras=None):
         if m != month:
             html.append(f'<div class="month">{m}</div>')
             month = m
-        html.append(game_card(r, chances_for(r), extras[i] if extras else ""))
+        card = game_card(r, chances_for(r), extras[i] if extras else "")
+        # each card slides in a moment after the one above it
+        card = card.replace('<div class="game-card">', f'<div class="game-card" style="animation-delay:{min(i, 20) * 0.04:.2f}s">', 1)
+        html.append(card)
     st.markdown("".join(html), unsafe_allow_html=True)
 
 
