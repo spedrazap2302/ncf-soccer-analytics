@@ -153,10 +153,6 @@ st.markdown(f"""
 # navy and gold everywhere. Each rule says "elements like this" { "look like this" }.
 st.markdown(f"""<style>
 /* tabs: bigger, with a gold bar under the one that's open */
-.stTabs [data-baseweb="tab-list"] {{ gap: 6px; }}
-.stTabs [data-baseweb="tab"] {{ font-weight: 700; padding: 8px 14px; border-radius: 8px 8px 0 0; }}
-.stTabs [data-baseweb="tab"]:hover {{ background: #f5f1e6; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background-color: {GOLD}; height: 4px; }}
 /* Streamlit's number boxes and bordered boxes become white cards that lift when you hover them */
 [data-testid="stMetric"] {{ background: white; border: 1px solid #ece6d6; border-top: 4px solid {GOLD};
   border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(12,35,64,.06); transition: all .2s; }}
@@ -264,7 +260,7 @@ st.markdown(f"""<style>
 @keyframes shimmer {{ 0% {{ background-position: -400px 0; }} 100% {{ background-position: 400px 0; }} }}
 @keyframes pulse {{ 0%, 100% {{ box-shadow: 0 0 0 4px rgba(179,155,90,.35); }} 50% {{ box-shadow: 0 0 0 10px rgba(179,155,90,.12); }} }}
 /* every tab fades up when you open it */
-.stTabs [data-baseweb="tab-panel"] {{ animation: fade-up .45s ease both; }}
+.stTabs [data-baseweb="tab-panel"], .stTabs [role="tabpanel"] {{ animation: fade-up .45s ease both; }}
 /* schedule: tiles pop, game cards slide in one after another, the odds bar fills, logos pulse */
 .stat-tile {{ animation: fade-up .5s ease both; }}
 .stat-tile:nth-child(2) {{ animation-delay: .06s; }} .stat-tile:nth-child(3) {{ animation-delay: .12s; }}
@@ -312,252 +308,121 @@ st.markdown(f"""<style>
 @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; transition: none !important; }} }}
 </style>""", unsafe_allow_html=True)
 
+# ---------- polish: tabs, headings, tables, boxes, sidebar ----------
+st.markdown(f"""<style>
+/* the tabs become a navy bar of pills; the open tab is gold */
+.stTabs [data-baseweb="tab-list"], .stTabs [role="tablist"] {{ background: {NAVY}; border-radius: 14px; padding: 6px; gap: 4px;
+  box-shadow: 0 6px 18px rgba(12,35,64,.18); position: sticky; top: 0; z-index: 99; overflow-x: auto; }}
+.stTabs [data-baseweb="tab"], .stTabs [role="tab"] {{ color: #d9d2bd !important; border-radius: 10px !important; padding: 10px 18px !important;
+  height: auto; transition: all .2s ease; background: transparent; }}
+.stTabs [role="tab"] p {{ font-weight: 700; font-size: .95rem; }}
+.stTabs [role="tab"]:hover {{ background: rgba(255,255,255,.08) !important; color: white !important; }}
+.stTabs [role="tab"][aria-selected="true"] {{ background: linear-gradient(135deg, #c9b06e, {GOLD}) !important; color: {NAVY} !important;
+  box-shadow: 0 4px 12px rgba(179,155,90,.45); }}
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"], .stTabs [role="tablist"] > :not([role="tab"]) {{ display: none; }}
+.stTabs [role="tab"][aria-selected="true"] p {{ color: {NAVY}; }}
+.stTabs [role="tab"]:not([aria-selected="true"]) p {{ color: #d9d2bd; }}
+.stTabs [data-baseweb="tab-panel"], .stTabs [role="tabpanel"] {{ padding-top: 18px; }}
+/* section titles get a gold bar on the left */
+[data-testid="stHeadingWithActionElements"] h3 {{ border-left: 6px solid {GOLD}; padding-left: 12px; margin-top: 14px; }}
+/* tables: rounded with a soft shadow */
+[data-testid="stDataFrame"] {{ border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(12,35,64,.07);
+  border: 1px solid #ece6d6; }}
+/* blue "info" boxes become cream takeaway cards */
+[data-testid="stAlertContainer"] {{ border-radius: 12px; border-left: 6px solid {GOLD}; background: #faf7ef !important;
+  color: {NAVY} !important; }}
+[data-testid="stAlertContainer"] p {{ color: {NAVY} !important; }}
+/* fold-out sections */
+[data-testid="stExpander"] details {{ border-radius: 12px; border: 1px solid #ece6d6; background: white; }}
+[data-testid="stExpander"] summary:hover {{ color: {GOLD}; }}
+/* dropdowns and the season buttons */
+[data-baseweb="select"] > div {{ border-radius: 10px; }}
+[data-testid="stButtonGroup"] button {{ border-radius: 999px !important; font-weight: 700; padding: 4px 16px; }}
+[data-testid="stButtonGroup"] button[kind*="Active"] {{ background: {NAVY} !important; color: white !important; }}
+/* charts sit on white cards */
+[data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] {{ background: white; border: 1px solid #ece6d6;
+  border-radius: 14px; padding: 10px 6px 4px; box-sizing: border-box; overflow: hidden; box-shadow: 0 2px 10px rgba(12,35,64,.05); }}
+/* sidebar: a navy title block */
+[data-testid="stSidebar"] h1 {{ background: {NAVY}; color: white; border-radius: 12px; padding: 10px 14px;
+  font-size: 1.15rem; border-bottom: 4px solid {GOLD}; }}
+
+/* scout: strengths and weaknesses */
+.sw {{ background: white; border: 1px solid #ece6d6; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;
+  display: flex; gap: 12px; align-items: center; animation: fade-up .5s ease both; transition: all .2s; }}
+.sw:hover {{ transform: translateX(4px); box-shadow: 0 6px 16px rgba(12,35,64,.10); }}
+.sw-rank {{ min-width: 54px; height: 54px; border-radius: 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 1.3rem; line-height: 1; }}
+.sw-rank small {{ font-size: .6rem; font-weight: 700; opacity: .85; }}
+.sw-good .sw-rank {{ background: linear-gradient(135deg, #34b36a, #23874c); }}
+.sw-bad .sw-rank {{ background: linear-gradient(135deg, #e25b5b, #b93434); }}
+.sw-body {{ flex: 1; }}
+.sw-title {{ font-weight: 800; color: {NAVY}; }}
+.sw-line {{ font-size: .8rem; color: #7b8794; }}
+.sw-bar {{ height: 8px; background: #eef1f5; border-radius: 999px; margin-top: 6px; position: relative; }}
+.sw-bar div {{ height: 100%; border-radius: 999px; animation: grow 1s ease both; }}
+.sw-good .sw-bar div {{ background: #2e9e5b; }} .sw-bad .sw-bar div {{ background: #d64545; }}
+.sw-bar span {{ position: absolute; top: -3px; width: 3px; height: 14px; background: {NAVY}; border-radius: 2px; }}
+.sw-col-title {{ font-weight: 800; font-size: 1.1rem; color: {NAVY}; margin-bottom: 8px; }}
+.sw-none {{ color: #7b8794; font-style: italic; }}
+
+/* scout: who to watch */
+.players {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }}
+.pcard {{ background: white; border: 1px solid #ece6d6; border-radius: 14px; padding: 12px 14px; position: relative;
+  overflow: hidden; animation: fade-up .5s ease both; transition: all .2s; }}
+.pcard:hover {{ transform: translateY(-4px); box-shadow: 0 10px 22px rgba(12,35,64,.12); border-color: {GOLD}; }}
+.pcard .pnum {{ position: absolute; right: 10px; top: 2px; font-size: 2.6rem; font-weight: 900; color: #f1ebdc; }}
+.pcard .pname {{ font-weight: 800; color: {NAVY}; position: relative; }}
+.pcard .pclass {{ font-size: .78rem; color: #7b8794; position: relative; }}
+.pcard .pstats {{ display: flex; gap: 14px; margin-top: 8px; position: relative; }}
+.pcard .pstats div {{ text-align: center; }}
+.pcard .pstats b {{ display: block; font-size: 1.3rem; color: {NAVY}; line-height: 1.1; }}
+.pcard .pstats small {{ font-size: .65rem; color: #8a7a4c; font-weight: 700; letter-spacing: 1px; }}
+.pcard .pstatus {{ margin-top: 8px; }}
+.pcard.top {{ background: linear-gradient(135deg, white 60%, #f8f2e2); border-color: {GOLD}; }}
+
+/* scout: game plan */
+.plan {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }}
+.plan-card {{ background: white; border: 1px solid #ece6d6; border-radius: 14px; overflow: hidden;
+  animation: fade-up .5s ease both; transition: box-shadow .2s; }}
+.plan-card:hover {{ box-shadow: 0 8px 20px rgba(12,35,64,.10); }}
+.plan-head {{ background: {NAVY}; color: white; padding: 10px 14px; font-weight: 800; display: flex; gap: 8px;
+  align-items: center; border-bottom: 3px solid {GOLD}; }}
+.plan-card ul {{ margin: 0; padding: 10px 14px 10px 30px; }}
+.plan-card li {{ margin: 4px 0; color: {NAVY}; font-size: .93rem; }}
+.plan-card li::marker {{ color: {GOLD}; }}
+@media (max-width: 700px) {{ .plan {{ grid-template-columns: 1fr; }} }}
+.h2h-sum {{ display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }}
+.h2h-sum div {{ background: white; border: 1px solid #ece6d6; border-radius: 12px; padding: 8px 16px; text-align: center; }}
+.h2h-sum b {{ display: block; font-size: 1.5rem; color: {NAVY}; }}
+.h2h-sum small {{ font-size: .7rem; font-weight: 700; color: #8a7a4c; letter-spacing: 1px; }}
+.app-foot {{ text-align: center; color: #8a7a4c; font-size: .8rem; margin-top: 40px; padding: 16px;
+  border-top: 1px solid #ece6d6; }}
+</style>""", unsafe_allow_html=True)
+
+
+# one look for every chart: the app's font, soft grid lines, no box around the chart, rounded bars
+def banyans_chart_theme():
+    return {"config": {
+        "font": "Source Sans, Source Sans Pro, sans-serif",
+        "view": {"stroke": None},
+        "axis": {"labelColor": "#52606d", "titleColor": NAVY, "titleFontWeight": 700, "titleFontSize": 12,
+                 "gridColor": "#eef1f5", "domain": False, "tickColor": "#e3e7ec", "labelFontSize": 12},
+        "legend": {"labelColor": "#52606d", "titleColor": NAVY, "symbolType": "circle"},
+        "bar": {"cornerRadiusEnd": 5},
+        "line": {"strokeWidth": 3},
+    }}
+
+
+try:  # newer Altair
+    alt.theme.register("banyans", enable=True)(banyans_chart_theme)
+except AttributeError:  # older Altair
+    alt.themes.register("banyans", banyans_chart_theme)
+    alt.themes.enable("banyans")
+
 tab_scout, tab_schedule, tab_conf, tab_wins, tab_players = st.tabs(
     ["🔍 Scout an opponent", "📅 Schedule", "🏆 Conference rankings", "💡 What wins games", "⚽ Players"])
 
-# =====================================================================
-# 1. SCOUT AN OPPONENT
-# =====================================================================
-with tab_scout:
-    others = [t for t in prof.index if t != us]
-    head_col, venue_col = st.columns([3, 2])
-    head_col.markdown("#### Pick an opponent")
-    venue_label = venue_col.radio("Where is the game?", ["Home", "Away", "Neutral"], horizontal=True, key="venue")
-    venue = venue_label.lower()
-
-    # --- pick an opponent: one card per team, click "Scout" to open its report ---
-    if st.session_state.get("opp") not in others:
-        st.session_state["opp"] = others[0]
-    # one small card per team in one row; on narrow screens the cards wrap onto a
-    # second row instead of getting squeezed (the CSS targets only this container)
-    st.markdown("""<style>
-    @media (max-width: 1300px) and (min-width: 641px) {
-      .st-key-opp_cards [data-testid="stHorizontalBlock"] {flex-wrap: wrap;}
-      .st-key-opp_cards [data-testid="stColumn"] {flex: 0 0 calc(25% - 0.75rem); min-width: 0;}
-    }
-    </style>""", unsafe_allow_html=True)
-    cols = st.container(key="opp_cards").columns(len(others))
-    for i, team in enumerate(others):
-        h2h_cards = sc.head_to_head(games, us, team)
-        record = "-".join(str((h2h_cards["result"] == r).sum()) for r in ["W", "T", "L"])
-        win = sc.result_chances(*sc.expected_goals(g, prof, us, team, venue))["Win"]
-        with cols[i].container(border=True):
-            logo = f"assets/logos/{team}.png"
-            if os.path.exists(logo):
-                st.image(logo, width=44)
-            st.caption(f"**{win:.0f}%** to win  \n{record} W-T-L")
-            picked_now = st.session_state["opp"] == team
-            # the button itself carries the team name, so the card stays short
-            if st.button(SHORT_NAMES[team], key=f"scout_{team}", width="stretch", help=eda.TEAM_NAMES[team],
-                         type="primary" if picked_now else "secondary"):
-                st.session_state["opp"] = team
-                st.rerun()
-    opp = st.session_state["opp"]
-    opp_name = eda.TEAM_NAMES[opp]
-
-    # --- prediction ---
-    our_xg, their_xg = sc.expected_goals(g, prof, us, opp, venue)
-    chances = sc.result_chances(our_xg, their_xg)
-    st.subheader(f"{our_name} vs {opp_name}: what to expect")
-
-    # every time the opponent or the venue changes, switch the animations from the "a" copy to the
-    # "b" copy (or back), so they play again (see the motion part at the top)
-    if st.session_state.get("mu_sig") != (opp, venue):
-        st.session_state["mu_sig"] = (opp, venue)
-        st.session_state["mu_flip"] = not st.session_state.get("mu_flip", False)
-    v = "a" if st.session_state["mu_flip"] else "b"
-    w, t, l = round(chances["Win"]), round(chances["Tie"]), round(chances["Loss"])
-    venue_word = {"home": "AT HOME", "away": "AWAY", "neutral": "NEUTRAL SITE"}[venue]
-    chips = "".join(f'<span class="chip" style="animation-delay:{0.5 + 0.12 * i:.2f}s">{a}-{b}<b>{p:.0f}%</b></span>'
-                    for i, (a, b, p) in enumerate(sc.likely_scores(our_xg, their_xg)))
-    # the match-up card: logos fly in, the chance to win counts up, the bar fills from the left
-    st.markdown(
-        f'<div class="matchup anim-{v}"><div class="mu-top">'
-        f'<div class="mu-team mu-left">{logo_html(us, "", our_name, size=84)}<div class="mu-name">{our_name}</div>'
-        f'<div class="mu-sub">expects {our_xg:.1f} goals</div></div>'
-        f'<div class="mu-center"><div class="mu-label">CHANCE TO WIN · {venue_word}</div>'
-        f'<div class="mu-big"><span class="count" style="--to:{w}"></span><small>%</small></div>'
-        f'<div class="mu-score">Expected score {our_xg:.1f} – {their_xg:.1f}</div></div>'
-        f'<div class="mu-team mu-right">{logo_html(opp, "", opp_name, size=84)}<div class="mu-name">{opp_name}</div>'
-        f'<div class="mu-sub">expects {their_xg:.1f} goals</div></div></div>'
-        f'<div class="prob"><div class="seg seg-win" style="width:{chances["Win"]}%">Win {w}%</div>'
-        f'<div class="seg seg-tie" style="width:{chances["Tie"]}%">Tie {t}%</div>'
-        f'<div class="seg seg-loss" style="width:{chances["Loss"]}%">Loss {l}%</div></div>'
-        f'<div class="chips"><span class="mu-sub" style="align-self:center">Most likely scores:</span>{chips}</div>'
-        f'</div>', unsafe_allow_html=True)
-
-    # --- head to head ---
-    h2h = sc.head_to_head(games, us, opp)
-    st.subheader("Past meetings")
-    if h2h.empty:
-        st.info(f"{our_name} hasn't played {opp_name} in our data.")
-    else:
-        w, t, l = [(h2h["result"] == r).sum() for r in ["W", "T", "L"]]
-        st.markdown(f"**{w} W, {t} T, {l} L** in {len(h2h)} games "
-                    f"(goals {h2h['goals_for'].sum()}–{h2h['goals_against'].sum()}).")
-        show = h2h.rename(columns=GAME_LABELS)
-        show["Date"] = show["Date"].dt.strftime("%b %d, %Y")
-        show["Where"] = show["Where"].str.title()
-        show["Result"] = show["Result"].map({"W": "Win", "T": "Tie", "L": "Loss"})
-        st.dataframe(show, hide_index=True, width="stretch")
-
-    # --- side by side ---
-    st.subheader("How the two teams compare")
-    st.caption(f"Rank among the {len(prof)} conference teams (1 = best). Hover a dot for the real number.")
-    ranks = sc.conference_ranks(prof)
-    rows = []
-    for stat, label in sc.LABELS.items():
-        for team, color_name in [(us, our_name), (opp, opp_name)]:
-            rows.append({"Stat": label, "Team": color_name, "Rank": int(ranks.loc[team, stat]),
-                         "Value": float(prof.loc[team, stat])})
-    comp = pd.DataFrame(rows)
-    st.altair_chart(
-        alt.Chart(comp).mark_circle(size=220, opacity=0.9).encode(
-            x=alt.X("Rank:Q", scale=alt.Scale(domain=[len(prof) + 0.5, 0.5]),
-                    axis=alt.Axis(values=list(range(1, len(prof) + 1)), title="← worse        rank in conference        better →")),
-            y=alt.Y("Stat:N", sort=list(sc.LABELS.values()), title=None, axis=alt.Axis(labelLimit=320)),
-            color=alt.Color("Team:N", scale=alt.Scale(domain=[our_name, opp_name], range=[US_COLOR, THEM_COLOR]),
-                            legend=alt.Legend(orient="top", title=None)),
-            tooltip=["Team", "Stat", alt.Tooltip("Value:Q", format=".2f"), "Rank"],
-        ).properties(height=420),
-        width="stretch")
-
-    # --- strengths and weaknesses ---
-    strong, weak, total = sc.strengths_weaknesses(prof, opp)
-    s1, s2 = st.columns(2)
-    with s1:
-        st.markdown(f"#### 💪 What {opp_name} is good at")
-        if not strong:
-            st.write("Nothing stands out: they are not top 3 in the conference in any stat.")
-        for label, rank, value in strong:
-            avg = prof[{v: k for k, v in sc.LABELS.items()}[label]].mean()
-            st.success(f"**{label}**: {value:.1f} · {sc.rank_words(label, rank, total)} "
-                       f"(conference average {avg:.1f})")
-    with s2:
-        st.markdown(f"#### 🎯 Where {opp_name} is weak")
-        if not weak:
-            st.write("No clear weakness: they are not bottom 3 in the conference in any stat.")
-        for label, rank, value in weak:
-            avg = prof[{v: k for k, v in sc.LABELS.items()}[label]].mean()
-            st.error(f"**{label}**: {value:.1f} · {sc.rank_words(label, rank, total)} "
-                     f"(conference average {avg:.1f})")
-
-    # --- when goals happen ---
-    st.subheader(f"⏱️ When {opp_name} scores and concedes")
-    timing = sc.goal_timing(goals, opp, picked, conf_only)
-    if timing.sum().sum() == 0:
-        st.info("No box scores for these settings.")
-    else:
-        t = timing.reset_index().melt(id_vars="window", var_name="Type", value_name="Goals")
-        t["Share"] = t["Goals"] / t.groupby("Type")["Goals"].transform("sum").replace(0, 1) * 100
-        st.altair_chart(
-            alt.Chart(t).mark_bar().encode(
-                x=alt.X("window:N", sort=sc.WINDOW_NAMES, title="Minute of the game", axis=alt.Axis(labelAngle=0)),
-                xOffset=alt.XOffset("Type:N", sort=["Goals scored", "Goals allowed"]),
-                y=alt.Y("Share:Q", title="% of their goals"),
-                color=alt.Color("Type:N", scale=alt.Scale(domain=["Goals scored", "Goals allowed"],
-                                                          range=[THEM_COLOR, "#7b8794"]),
-                                legend=alt.Legend(orient="top", title=None)),
-                tooltip=[alt.Tooltip("window:N", title="Minutes"), "Type", "Goals",
-                         alt.Tooltip("Share:Q", format=".0f", title="% of their goals")],
-            ).properties(height=260),
-            width="stretch")
-        st.caption(f"From {timing['Goals scored'].sum()} goals scored and {timing['Goals allowed'].sum()} allowed "
-                   "in the box scores of the seasons you picked.")
-
-    # --- who to watch ---
-    st.subheader(f"👀 Who to watch on {opp_name}")
-    danger = sc.dangerous_players(goals, opp, picked, conf_only, n=8)
-    if danger.empty:
-        st.info("No goals in the box scores for these settings.")
-    else:
-        d = sc.add_roster(danger, rosters, opp)
-        if "Next season" in d.columns:
-            leaving = d[d["Next season"] == "❌ Leaving"]
-            share = leaving["Goals + assists"].sum() / d["Goals + assists"].sum() * 100
-            if len(leaving):
-                st.caption(f"{len(leaving)} of these players are seniors or grad students and won't be back next "
-                           f"season. They made {share:.0f}% of the goals and assists below.")
-        else:
-            st.caption("Run `python roster.py` to see each player's class year and who is back next season.")
-        st.dataframe(d.reset_index().rename(columns={"index": "Player"}), hide_index=True, width="stretch")
-
-    # --- game plan ---
-    st.subheader("📋 Game plan")
-    st.caption("Only differences that are clear (about 10% or more from the conference average) make the list.")
-    plan = sc.game_plan(prof, us, opp, timing, games=games, danger=danger)
-    plan_cols = st.columns(2)
-    for i, (section, tips) in enumerate(plan.items()):
-        with plan_cols[i % 2].container(border=True):
-            st.markdown(f"**{section}**")
-            for tip in tips:
-                st.markdown(f"- {tip}")
-
-    # --- AI scouting report (the LLM part) ---
-    st.subheader("📝 AI scouting report")
-    st.caption("A small open-source language model (Qwen2.5, running on this computer) writes a report "
-               "from the numbers above. It only gets those facts, so it can't look anything up.")
-    report_key = f"report_{us}_{opp}_{venue}_{picked}_{conf_only}"
-    # the online version has no AI libraries (the model is too big for the free server), so hide the button there
-    has_llm = importlib.util.find_spec("transformers") is not None
-    if not has_llm:
-        st.info("The AI report only runs on the laptop version of this app. "
-                "The model is about 3 GB, too big for the free web server.")
-    elif st.button("✍️ Write the scouting report", type="primary"):
-        import llm
-        facts = llm.build_facts(our_name, opp_name, venue, chances, (our_xg, their_xg), h2h,
-                                strong, weak, timing, danger, plan)
-        with st.spinner("Writing the report (about 20-60 seconds, longer the first time)..."):
-            generator = get_llm()
-            st.session_state[report_key] = llm.scouting_report(generator, facts)
-    if report_key in st.session_state:
-        with st.container(border=True):
-            st.markdown(st.session_state[report_key])
-        st.caption("Written by an AI model from the stats above. Double-check it before sharing with the team.")
-
-    with st.expander("How is the chance to win calculated?"):
-        st.markdown(
-            "1. For each team we compare goals scored and goals allowed per game with the conference average. "
-            "That gives an **attack strength** and a **defense strength**.\n"
-            "2. Expected goals = average goals × our attack strength × their defense weakness "
-            "(and the other way around), adjusted for home field.\n"
-            "3. A **Poisson distribution** turns expected goals into the chance of every score from 0-0 to 10-10, "
-            "and we add up the wins, ties and losses.\n\n"
-            "**Does it work?** For every 2025 and 2026 conference game, we ran the model using only the "
-            "games played before that day (like a coach preparing for it) and checked what happened.")
-        bt = get_backtest(games, half_life)
-        b1, b2, b3 = st.columns(3)
-        b1.metric("Model picked the right result", f"{bt['correct'].mean() * 100:.0f}%", help=f"{len(bt)} games")
-        b2.metric("Guessing 'the better record wins'", f"{bt['record_pick_correct'].mean() * 100:.0f}%",
-                  help="Pick the team with more points per game in the earlier conference games "
-                       "(home team if they are level). This is the tougher rule to beat.")
-        b3.metric("Guessing 'the home team wins'", f"{bt['home_pick_correct'].mean() * 100:.0f}%")
-        # one season can look very different from the other, so show them separately too
-        by_season = bt.groupby("season")[["correct", "record_pick_correct"]].mean() * 100
-        st.caption("By season: " + " · ".join(
-            f"{s}: model {row['correct']:.0f}% vs better record {row['record_pick_correct']:.0f}%"
-            for s, row in by_season.iterrows())
-            + ". Ties: " + " · ".join(f"{s}: {t:.0f}% of games" for s, t in
-                                      (bt.groupby("season")["actual"].apply(lambda a: (a == "Tie").mean() * 100)).items())
-            + ". The model almost never picks a tie, so a season with many ties is much harder to call.")
-        # is 76% real or luck? each game is in the data twice (once from each team's side),
-        # so count half the rows as real games and build a 95% range around the accuracy
-        acc = bt["correct"].mean()
-        real_games = len(bt) / 2
-        margin = 1.96 * (acc * (1 - acc) / real_games) ** 0.5
-        st.caption(f"That is about {real_games:.0f} real games (each one shows up once for each team). "
-                   f"With that many games the true accuracy is likely between {(acc - margin) * 100:.0f}% "
-                   f"and {(acc + margin) * 100:.0f}%, so the model clearly beats guessing 'home team wins' "
-                   "and is ahead of 'better record wins'. "
-                   "Team averages are less certain: with about 20 games per team, middle-of-the-table "
-                   "teams are often too close to tell apart.")
-
-# =====================================================================
-# 2. SCHEDULE: this season's games and results, and every past season
-# =====================================================================
-# The game list and the next-game card are built from small pieces of HTML (the language web pages
-# are written in) with our own styles, because Streamlit's tables can't show logos or colored badges.
-# The styles (the CSS) are at the top of the app, in the <style> block.
+# ---------- pieces used by more than one tab (game cards, logos, the schedule look) ----------
 RESULT_WORDS = {"W": "Win", "T": "Tie", "L": "Loss"}
 STRIP_COLORS = alt.Scale(domain=["Win", "Tie", "Loss", "Not played yet"],
                          range=["#2e9e5b", "#9aa3ad", "#d64545", "#e8e3d3"])
@@ -703,6 +568,270 @@ def chances_for(r):
     return sc.result_chances(*sc.expected_goals(g, prof, us, r["opp_key"], venue))
 
 
+# =====================================================================
+# 1. SCOUT AN OPPONENT
+# =====================================================================
+with tab_scout:
+    others = [t for t in prof.index if t != us]
+    head_col, venue_col = st.columns([3, 2])
+    head_col.markdown("#### Pick an opponent")
+    venue_label = venue_col.radio("Where is the game?", ["Home", "Away", "Neutral"], horizontal=True, key="venue")
+    venue = venue_label.lower()
+
+    # --- pick an opponent: one card per team, click "Scout" to open its report ---
+    if st.session_state.get("opp") not in others:
+        st.session_state["opp"] = others[0]
+    # one small card per team in one row; on narrow screens the cards wrap onto a
+    # second row instead of getting squeezed (the CSS targets only this container)
+    st.markdown("""<style>
+    @media (max-width: 1300px) and (min-width: 641px) {
+      .st-key-opp_cards [data-testid="stHorizontalBlock"] {flex-wrap: wrap;}
+      .st-key-opp_cards [data-testid="stColumn"] {flex: 0 0 calc(25% - 0.75rem); min-width: 0;}
+    }
+    </style>""", unsafe_allow_html=True)
+    cols = st.container(key="opp_cards").columns(len(others))
+    for i, team in enumerate(others):
+        h2h_cards = sc.head_to_head(games, us, team)
+        record = "-".join(str((h2h_cards["result"] == r).sum()) for r in ["W", "T", "L"])
+        win = sc.result_chances(*sc.expected_goals(g, prof, us, team, venue))["Win"]
+        with cols[i].container(border=True):
+            logo = f"assets/logos/{team}.png"
+            if os.path.exists(logo):
+                st.image(logo, width=44)
+            st.caption(f"**{win:.0f}%** to win  \n{record} W-T-L")
+            picked_now = st.session_state["opp"] == team
+            # the button itself carries the team name, so the card stays short
+            if st.button(SHORT_NAMES[team], key=f"scout_{team}", width="stretch", help=eda.TEAM_NAMES[team],
+                         type="primary" if picked_now else "secondary"):
+                st.session_state["opp"] = team
+                st.rerun()
+    opp = st.session_state["opp"]
+    opp_name = eda.TEAM_NAMES[opp]
+
+    # --- prediction ---
+    our_xg, their_xg = sc.expected_goals(g, prof, us, opp, venue)
+    chances = sc.result_chances(our_xg, their_xg)
+    st.subheader(f"{our_name} vs {opp_name}: what to expect")
+
+    # every time the opponent or the venue changes, switch the animations from the "a" copy to the
+    # "b" copy (or back), so they play again (see the motion part at the top)
+    if st.session_state.get("mu_sig") != (opp, venue):
+        st.session_state["mu_sig"] = (opp, venue)
+        st.session_state["mu_flip"] = not st.session_state.get("mu_flip", False)
+    v = "a" if st.session_state["mu_flip"] else "b"
+    w, t, l = round(chances["Win"]), round(chances["Tie"]), round(chances["Loss"])
+    venue_word = {"home": "AT HOME", "away": "AWAY", "neutral": "NEUTRAL SITE"}[venue]
+    chips = "".join(f'<span class="chip" style="animation-delay:{0.5 + 0.12 * i:.2f}s">{a}-{b}<b>{p:.0f}%</b></span>'
+                    for i, (a, b, p) in enumerate(sc.likely_scores(our_xg, their_xg)))
+    # the match-up card: logos fly in, the chance to win counts up, the bar fills from the left
+    st.markdown(
+        f'<div class="matchup anim-{v}"><div class="mu-top">'
+        f'<div class="mu-team mu-left">{logo_html(us, "", our_name, size=84)}<div class="mu-name">{our_name}</div>'
+        f'<div class="mu-sub">expects {our_xg:.1f} goals</div></div>'
+        f'<div class="mu-center"><div class="mu-label">CHANCE TO WIN · {venue_word}</div>'
+        f'<div class="mu-big"><span class="count" style="--to:{w}"></span><small>%</small></div>'
+        f'<div class="mu-score">Expected score {our_xg:.1f} – {their_xg:.1f}</div></div>'
+        f'<div class="mu-team mu-right">{logo_html(opp, "", opp_name, size=84)}<div class="mu-name">{opp_name}</div>'
+        f'<div class="mu-sub">expects {their_xg:.1f} goals</div></div></div>'
+        f'<div class="prob"><div class="seg seg-win" style="width:{chances["Win"]}%">Win {w}%</div>'
+        f'<div class="seg seg-tie" style="width:{chances["Tie"]}%">Tie {t}%</div>'
+        f'<div class="seg seg-loss" style="width:{chances["Loss"]}%">Loss {l}%</div></div>'
+        f'<div class="chips"><span class="mu-sub" style="align-self:center">Most likely scores:</span>{chips}</div>'
+        f'</div>', unsafe_allow_html=True)
+
+    # --- head to head ---
+    h2h = sc.head_to_head(games, us, opp)
+    st.subheader("Past meetings")
+    if h2h.empty:
+        st.info(f"{our_name} hasn't played {opp_name} in our data.")
+    else:
+        w, t, l = [(h2h["result"] == r).sum() for r in ["W", "T", "L"]]
+        boxes = [("WINS", w), ("TIES", t), ("LOSSES", l),
+                 ("GOALS", f"{h2h['goals_for'].sum()}–{h2h['goals_against'].sum()}")]
+        st.markdown('<div class="h2h-sum">' + "".join(f"<div><b>{b}</b><small>{a}</small></div>" for a, b in boxes)
+                    + "</div>", unsafe_allow_html=True)
+        # the same game cards as the Schedule tab
+        cards = h2h.assign(opponent=opp_name, opp_key=opp, conference_game=True, status="Final", time="",
+                           note="", logo="", location="").sort_values("date")
+        game_list(cards, [f"{r.season} season · shots {r.shots_for}–{r.shots_against}" for r in cards.itertuples()])
+
+    # --- side by side ---
+    st.subheader("How the two teams compare")
+    st.caption(f"Rank among the {len(prof)} conference teams (1 = best). Hover a dot for the real number.")
+    ranks = sc.conference_ranks(prof)
+    rows = []
+    for stat, label in sc.LABELS.items():
+        for team, color_name in [(us, our_name), (opp, opp_name)]:
+            rows.append({"Stat": label, "Team": color_name, "Rank": int(ranks.loc[team, stat]),
+                         "Value": float(prof.loc[team, stat])})
+    comp = pd.DataFrame(rows)
+    st.altair_chart(
+        alt.Chart(comp).mark_circle(size=220, opacity=0.9).encode(
+            x=alt.X("Rank:Q", scale=alt.Scale(domain=[len(prof) + 0.5, 0.5]),
+                    axis=alt.Axis(values=list(range(1, len(prof) + 1)), title="← worse        rank in conference        better →")),
+            y=alt.Y("Stat:N", sort=list(sc.LABELS.values()), title=None, axis=alt.Axis(labelLimit=320)),
+            color=alt.Color("Team:N", scale=alt.Scale(domain=[our_name, opp_name], range=[US_COLOR, THEM_COLOR]),
+                            legend=alt.Legend(orient="top", title=None)),
+            tooltip=["Team", "Stat", alt.Tooltip("Value:Q", format=".2f"), "Rank"],
+        ).properties(height=420),
+        width="stretch")
+
+    # --- strengths and weaknesses ---
+    strong, weak, total = sc.strengths_weaknesses(prof, opp)
+    def sw_cards(items, good):
+        # one card per stat: the rank as a big badge, and a bar showing their number against the
+        # conference average (the dark tick on the bar)
+        if not items:
+            return '<div class="sw-none">' + ("Nothing stands out: they are not top 3 in any stat." if good
+                                              else "No clear weakness: they are not bottom 3 in any stat.") + "</div>"
+        html = ""
+        for i, (label, rank, value) in enumerate(items):
+            col = {v: k for k, v in sc.LABELS.items()}[label]
+            avg, top = prof[col].mean(), prof[col].max() or 1
+            html += (f'<div class="sw sw-{"good" if good else "bad"}" style="animation-delay:{i * .08:.2f}s">'
+                     f'<div class="sw-rank">#{rank}<small>OF {total}</small></div><div class="sw-body">'
+                     f'<div class="sw-title">{label}</div>'
+                     f'<div class="sw-line">{value:.1f} · {sc.rank_words(label, rank, total)} · conference average {avg:.1f}</div>'
+                     f'<div class="sw-bar"><div style="width:{value / top * 100:.0f}%"></div>'
+                     f'<span style="left:{avg / top * 100:.0f}%"></span></div></div></div>')
+        return html
+
+    s1, s2 = st.columns(2)
+    s1.markdown(f'<div class="sw-col-title">💪 What {opp_name} is good at</div>' + sw_cards(strong, True),
+                unsafe_allow_html=True)
+    s2.markdown(f'<div class="sw-col-title">🎯 Where {opp_name} is weak</div>' + sw_cards(weak, False),
+                unsafe_allow_html=True)
+
+    # --- when goals happen ---
+    st.subheader(f"⏱️ When {opp_name} scores and concedes")
+    timing = sc.goal_timing(goals, opp, picked, conf_only)
+    if timing.sum().sum() == 0:
+        st.info("No box scores for these settings.")
+    else:
+        t = timing.reset_index().melt(id_vars="window", var_name="Type", value_name="Goals")
+        t["Share"] = t["Goals"] / t.groupby("Type")["Goals"].transform("sum").replace(0, 1) * 100
+        st.altair_chart(
+            alt.Chart(t).mark_bar().encode(
+                x=alt.X("window:N", sort=sc.WINDOW_NAMES, title="Minute of the game", axis=alt.Axis(labelAngle=0)),
+                xOffset=alt.XOffset("Type:N", sort=["Goals scored", "Goals allowed"]),
+                y=alt.Y("Share:Q", title="% of their goals"),
+                color=alt.Color("Type:N", scale=alt.Scale(domain=["Goals scored", "Goals allowed"],
+                                                          range=[THEM_COLOR, "#7b8794"]),
+                                legend=alt.Legend(orient="top", title=None)),
+                tooltip=[alt.Tooltip("window:N", title="Minutes"), "Type", "Goals",
+                         alt.Tooltip("Share:Q", format=".0f", title="% of their goals")],
+            ).properties(height=260),
+            width="stretch")
+        st.caption(f"From {timing['Goals scored'].sum()} goals scored and {timing['Goals allowed'].sum()} allowed "
+                   "in the box scores of the seasons you picked.")
+
+    # --- who to watch ---
+    st.subheader(f"👀 Who to watch on {opp_name}")
+    danger = sc.dangerous_players(goals, opp, picked, conf_only, n=8)
+    if danger.empty:
+        st.info("No goals in the box scores for these settings.")
+    else:
+        d = sc.add_roster(danger, rosters, opp)
+        if "Next season" in d.columns:
+            leaving = d[d["Next season"] == "❌ Leaving"]
+            share = leaving["Goals + assists"].sum() / d["Goals + assists"].sum() * 100
+            if len(leaving):
+                st.caption(f"{len(leaving)} of these players are seniors or grad students and won't be back next "
+                           f"season. They made {share:.0f}% of the goals and assists below.")
+        else:
+            st.caption("Run `python roster.py` to see each player's class year and who is back next season.")
+        # one card per player, most dangerous first (the big number in the corner is his rank)
+        status_tag = {"✅ Back": '<span class="tag tag-chance">Back next season</span>',
+                      "❌ Leaving": '<span class="tag tag-away">Leaving after 2026</span>',
+                      "Already gone": '<span class="tag">Already gone</span>'}
+        cards = ""
+        for i, (name, r) in enumerate(d.iterrows()):
+            year = r.get("Class (2026)", "-")
+            cards += (f'<div class="pcard{" top" if i < 3 else ""}" style="animation-delay:{i * .05:.2f}s">'
+                      f'<div class="pnum">{i + 1}</div><div class="pname">{name}</div>'
+                      f'<div class="pclass">{year if year != "-" else "Not on the 2026 roster"}</div>'
+                      f'<div class="pstats"><div><b>{r["Goals"]}</b><small>GOALS</small></div>'
+                      f'<div><b>{r["Assists"]}</b><small>ASSISTS</small></div></div>'
+                      f'<div class="pstatus">{status_tag.get(r.get("Next season"), "")}</div></div>')
+        st.markdown(f'<div class="players">{cards}</div>', unsafe_allow_html=True)
+
+    # --- game plan ---
+    st.subheader("📋 Game plan")
+    st.caption("Only differences that are clear (about 10% or more from the conference average) make the list.")
+    plan = sc.game_plan(prof, us, opp, timing, games=games, danger=danger)
+    icons = {"When we have the ball": "⚽", "When they have the ball": "🛡️",
+             "Set pieces and discipline": "🚩", "Game management": "⏱️"}
+    cards = "".join(f'<div class="plan-card" style="animation-delay:{i * .08:.2f}s">'
+                    f'<div class="plan-head">{icons.get(section, "📋")} {section}</div>'
+                    f'<ul>{"".join(f"<li>{tip}</li>" for tip in tips)}</ul></div>'
+                    for i, (section, tips) in enumerate(plan.items()) if tips)
+    st.markdown(f'<div class="plan">{cards}</div>', unsafe_allow_html=True)
+
+    # --- AI scouting report (the LLM part) ---
+    st.subheader("📝 AI scouting report")
+    st.caption("A small open-source language model (Qwen2.5, running on this computer) writes a report "
+               "from the numbers above. It only gets those facts, so it can't look anything up.")
+    report_key = f"report_{us}_{opp}_{venue}_{picked}_{conf_only}"
+    # the online version has no AI libraries (the model is too big for the free server), so hide the button there
+    has_llm = importlib.util.find_spec("transformers") is not None
+    if not has_llm:
+        st.info("The AI report only runs on the laptop version of this app. "
+                "The model is about 3 GB, too big for the free web server.")
+    elif st.button("✍️ Write the scouting report", type="primary"):
+        import llm
+        facts = llm.build_facts(our_name, opp_name, venue, chances, (our_xg, their_xg), h2h,
+                                strong, weak, timing, danger, plan)
+        with st.spinner("Writing the report (about 20-60 seconds, longer the first time)..."):
+            generator = get_llm()
+            st.session_state[report_key] = llm.scouting_report(generator, facts)
+    if report_key in st.session_state:
+        with st.container(border=True):
+            st.markdown(st.session_state[report_key])
+        st.caption("Written by an AI model from the stats above. Double-check it before sharing with the team.")
+
+    with st.expander("How is the chance to win calculated?"):
+        st.markdown(
+            "1. For each team we compare goals scored and goals allowed per game with the conference average. "
+            "That gives an **attack strength** and a **defense strength**.\n"
+            "2. Expected goals = average goals × our attack strength × their defense weakness "
+            "(and the other way around), adjusted for home field.\n"
+            "3. A **Poisson distribution** turns expected goals into the chance of every score from 0-0 to 10-10, "
+            "and we add up the wins, ties and losses.\n\n"
+            "**Does it work?** For every 2025 and 2026 conference game, we ran the model using only the "
+            "games played before that day (like a coach preparing for it) and checked what happened.")
+        bt = get_backtest(games, half_life)
+        b1, b2, b3 = st.columns(3)
+        b1.metric("Model picked the right result", f"{bt['correct'].mean() * 100:.0f}%", help=f"{len(bt)} games")
+        b2.metric("Guessing 'the better record wins'", f"{bt['record_pick_correct'].mean() * 100:.0f}%",
+                  help="Pick the team with more points per game in the earlier conference games "
+                       "(home team if they are level). This is the tougher rule to beat.")
+        b3.metric("Guessing 'the home team wins'", f"{bt['home_pick_correct'].mean() * 100:.0f}%")
+        # one season can look very different from the other, so show them separately too
+        by_season = bt.groupby("season")[["correct", "record_pick_correct"]].mean() * 100
+        st.caption("By season: " + " · ".join(
+            f"{s}: model {row['correct']:.0f}% vs better record {row['record_pick_correct']:.0f}%"
+            for s, row in by_season.iterrows())
+            + ". Ties: " + " · ".join(f"{s}: {t:.0f}% of games" for s, t in
+                                      (bt.groupby("season")["actual"].apply(lambda a: (a == "Tie").mean() * 100)).items())
+            + ". The model almost never picks a tie, so a season with many ties is much harder to call.")
+        # is 76% real or luck? each game is in the data twice (once from each team's side),
+        # so count half the rows as real games and build a 95% range around the accuracy
+        acc = bt["correct"].mean()
+        real_games = len(bt) / 2
+        margin = 1.96 * (acc * (1 - acc) / real_games) ** 0.5
+        st.caption(f"That is about {real_games:.0f} real games (each one shows up once for each team). "
+                   f"With that many games the true accuracy is likely between {(acc - margin) * 100:.0f}% "
+                   f"and {(acc + margin) * 100:.0f}%, so the model clearly beats guessing 'home team wins' "
+                   "and is ahead of 'better record wins'. "
+                   "Team averages are less certain: with about 20 games per team, middle-of-the-table "
+                   "teams are often too close to tell apart.")
+
+# =====================================================================
+# 2. SCHEDULE: this season's games and results, and every past season
+# =====================================================================
+# The game list and the next-game card are built from small pieces of HTML (the language web pages
+# are written in) with our own styles, because Streamlit's tables can't show logos or colored badges.
+# The styles (the CSS) are at the top of the app, in the <style> block.
 with tab_schedule:
     season_now = sch.tracker_season()
     # past seasons come from the box scores we already scraped (games.csv)
@@ -813,16 +942,23 @@ with tab_conf:
     lower_better = stat in sc.LOWER_IS_BETTER
     rank_df = prof.reset_index()[["team", "team_name", stat, "games"]].rename(columns={stat: "value"})
     rank_df["highlight"] = rank_df["team"].map(lambda t: our_name if t == us else "Other teams")
-    st.altair_chart(
-        alt.Chart(rank_df).mark_bar().encode(
-            x=alt.X("value:Q", title=stat_label),
-            y=alt.Y("team_name:N", sort="x" if lower_better else "-x", title=None, axis=alt.Axis(labelLimit=250)),
-            color=alt.Color("highlight:N", scale=alt.Scale(domain=[our_name, "Other teams"],
-                                                           range=[US_COLOR, OTHER_COLOR]), legend=None),
-            tooltip=[alt.Tooltip("team_name:N", title="Team"), alt.Tooltip("value:Q", title=stat_label, format=".2f"),
-                     alt.Tooltip("games:Q", title="Games")],
-        ).properties(height=330),
-        width="stretch")
+    rank_df["logo"] = rank_df["team"].map(logo_src)
+    # the same sort in every layer of the chart, or the layers disagree and fall back to A-Z
+    order = list(rank_df.sort_values("value", ascending=lower_better)["team_name"])
+    y = alt.Y("team_name:N", sort=order, title=None, axis=alt.Axis(labelLimit=250, labelFontWeight=600))
+    tips = [alt.Tooltip("team_name:N", title="Team"), alt.Tooltip("value:Q", title=stat_label, format=".2f"),
+            alt.Tooltip("games:Q", title="Games")]
+    bars = alt.Chart(rank_df).mark_bar(height=24).encode(
+        x=alt.X("value:Q", title=stat_label, scale=alt.Scale(domainMax=float(rank_df["value"].max()) * 1.18)), y=y,
+        color=alt.Color("highlight:N", scale=alt.Scale(domain=[our_name, "Other teams"],
+                                                       range=[US_COLOR, OTHER_COLOR]), legend=None),
+        tooltip=tips)
+    # the number at the end of each bar, then the team's logo
+    labels = alt.Chart(rank_df).mark_text(align="left", dx=38, fontWeight="bold", color=NAVY).encode(
+        x="value:Q", y=alt.Y("team_name:N", sort=order), text=alt.Text("value:Q", format=".1f"))
+    logos = alt.Chart(rank_df).mark_image(width=26, height=26, align="left", dx=6).encode(
+        x="value:Q", y=alt.Y("team_name:N", sort=order), url="logo:N", tooltip=tips)
+    st.altair_chart((bars + labels + logos).properties(height=360), width="stretch")
     st.caption("Lower is better for this stat, so the best team is on top." if lower_better
                else "Best team on top.")
 
@@ -985,7 +1121,10 @@ with tab_players:
         eff = eff.drop(columns="season")  # the season is already picked above
         eff = eff.rename(columns={"player": "Player", "team_name": "Team", "season": "Season", "goals": "Goals",
                                   "shots": "Shots", "goals_per_shot": "Goals per shot"})
-        st.dataframe(eff, hide_index=True, width="stretch")
+        # ProgressColumn draws a small bar inside the table cell, so the best finisher stands out
+        st.dataframe(eff, hide_index=True, width="stretch", column_config={
+            "Goals per shot": st.column_config.ProgressColumn("Goals per shot", format="%.3f", min_value=0,
+                                                              max_value=float(eff["Goals per shot"].max()))})
 
     # --- who is coming back: each team's 2026 goals and assists, split by who returns ---
     st.subheader("Who is coming back next season?")
@@ -1022,3 +1161,7 @@ with tab_players:
             st.dataframe(ours.rename(columns={"player": "Player", "class_2026": "Class (2026)", "status": "Next season",
                                               "games": "Games", "goals": "Goals", "assists": "Assists",
                                               "shots": "Shots"}), hide_index=True, width="stretch")
+
+# ---------- footer ----------
+st.markdown('<div class="app-foot">Built by Sebastián Pedraza, graduate assistant, New College men\'s soccer · '
+            'Data from the athletics websites of the nine Sun Conference schools</div>', unsafe_allow_html=True)
