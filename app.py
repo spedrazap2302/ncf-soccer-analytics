@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 import eda
+import schedule as sch
 import scouting as sc
 
 st.set_page_config(page_title="NCF Soccer Scouting", page_icon="⚽", layout="wide")
@@ -54,13 +55,14 @@ def get_llm():
     return llm.load_model()
 
 
+# ttl = "time to live": keep the schedule for 6 hours, then check the website again.
+# That way new results show up on their own, without hitting the site on every click.
+@st.cache_data(ttl=6 * 60 * 60, show_spinner="Checking gomightybanyans.com for the schedule...")
+def get_schedule(season):
+    return sch.load_schedule(season)
+
+
 # remember this one too, since it takes a few seconds
-@st.cache_data
-def get_review(games, team, season, half_life):
-    # slow too: rebuilds the model before every game of the season
-    return sc.season_review(games, team, season, half_life=half_life)
-
-
 @st.cache_data
 def get_backtest(games, half_life):
     # slow (it rebuilds the model for every game), so only run it once
@@ -120,8 +122,8 @@ st.markdown(f"""
   </div>
 </div>""", unsafe_allow_html=True)
 
-tab_scout, tab_season, tab_conf, tab_wins, tab_players, tab_data = st.tabs(
-    ["🔍 Scout an opponent", "📅 Our season vs the model", "🏆 Conference rankings", "💡 What wins games", "⚽ Players", "📁 About the data"])
+tab_scout, tab_schedule, tab_conf, tab_wins, tab_players = st.tabs(
+    ["🔍 Scout an opponent", "📅 Schedule", "🏆 Conference rankings", "💡 What wins games", "⚽ Players"])
 
 # =====================================================================
 # 1. SCOUT AN OPPONENT
@@ -130,7 +132,7 @@ with tab_scout:
     others = [t for t in prof.index if t != us]
     head_col, venue_col = st.columns([3, 2])
     head_col.markdown("#### Pick an opponent")
-    venue_label = venue_col.radio("Where is the game?", ["Home", "Away", "Neutral"], horizontal=True)
+    venue_label = venue_col.radio("Where is the game?", ["Home", "Away", "Neutral"], horizontal=True, key="venue")
     venue = venue_label.lower()
 
     # --- pick an opponent: one card per team, click "Scout" to open its report ---
@@ -355,82 +357,191 @@ with tab_scout:
                    "teams are often too close to tell apart.")
 
 # =====================================================================
-# 2. OUR SEASON VS THE MODEL: did the model call our real results?
+# 2. SCHEDULE: this season's games and results, and every past season
 # =====================================================================
-with tab_season:
-    our_seasons = sorted(games[(games["team"] == us) & games["conference_game"]]["season"].unique(), reverse=True)
-    season = st.columns(4)[0].selectbox("Season", our_seasons)
-    st.caption("Before every conference game we rebuild the model with only the games played before that day, "
-               "like a coach preparing on game week, and compare its prediction with the real result.")
-    review = get_review(games, us, season, half_life)
-    if review.empty:
-        st.info("Not enough earlier games to predict this season.")
+RESULT_WORDS = {"W": "Win", "T": "Tie", "L": "Loss"}
+RESULT_ICONS = {"W": "✅", "T": "➖", "L": "❌"}
+STRIP_COLORS = alt.Scale(domain=["Win", "Tie", "Loss", "Not played yet"],
+                         range=["#2e9e5b", "#9aa3ad", "#d64545", "#e8e3d3"])
+
+
+def season_metrics(sched):
+    # the four numbers at the top: record, conference record, conference points, goals
+    played = sched[sched["result"].isin(["W", "T", "L"])]
+    conf = played[played["conference_game"]]
+
+    def record(df):
+        # written win-loss-tie, the way the athletics website shows it
+        return "-".join(str((df["result"] == r).sum()) for r in ["W", "L", "T"])
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Record (W-L-T)", record(played) if len(played) else "0-0-0")
+    c2.metric("Conference (W-L-T)", record(conf) if len(conf) else "0-0-0")
+    c3.metric("Conference points", int(conf["result"].map({"W": 3, "T": 1, "L": 0}).sum()),
+              help="3 for a win, 1 for a tie")
+    c4.metric("Goals scored – allowed",
+              f"{int(played['goals_for'].sum())} – {int(played['goals_against'].sum())}" if len(played) else "0 – 0")
+
+
+def results_strip(sched):
+    # one colored square per game, in order: a quick look at how the season is going
+    strip = sched.reset_index(drop=True).copy()
+    strip["n"] = strip.index + 1
+    strip["Result"] = strip["result"].map(RESULT_WORDS).fillna("Not played yet")
+    strip["letter"] = strip["result"].fillna("")
+    strip["Date"] = strip["date"].dt.strftime("%b %d").fillna("TBA")
+    strip["Score"] = strip.apply(lambda r: f"{int(r['goals_for'])}-{int(r['goals_against'])}"
+                                 if pd.notna(r["result"]) else "", axis=1)
+    strip["row"] = ""  # every square on the same line
+    base = alt.Chart(strip).encode(
+        x=alt.X("n:O", title=None, axis=None),
+        y=alt.Y("row:N", title=None, axis=None),
+        tooltip=["Date", alt.Tooltip("opponent:N", title="Opponent"), "Result", "Score"])
+    squares = base.mark_rect(cornerRadius=4, stroke="white", strokeWidth=3).encode(
+        color=alt.Color("Result:N", scale=STRIP_COLORS, legend=None))  # the W/T/L letters say it already
+    letters = base.mark_text(color="white", fontWeight="bold").encode(text="letter:N")
+    st.altair_chart((squares + letters).properties(height=56), width="stretch")
+
+
+def schedule_table(sched, extra=None):
+    # the game list, written the way a coach reads a schedule
+    rows = []
+    for _, r in sched.iterrows():
+        where = {"home": "vs", "away": "at", "neutral": "vs"}.get(r["home_away"], "vs")
+        if r["result"] in RESULT_ICONS:
+            result = f"{RESULT_ICONS[r['result']]} {r['result']} {int(r['goals_for'])}-{int(r['goals_against'])}"
+        elif r["status"] in ["Postponed", "Canceled"]:
+            result = r["status"]
+        else:
+            result = r["time"] or "Time TBA"
+        row = {"Date": r["date"].strftime("%a, %b %d") if pd.notna(r["date"]) else "TBA",
+               "Opponent": f"{where} {r['opponent']}" + (" (neutral site)" if r["home_away"] == "neutral" else ""),
+               "Sun Conference": "⭐" if r["conference_game"] else "",
+               "Result / time": result}
+        # only show the Place and Note columns if at least one game has them
+        if (sched["location"].fillna("") != "").any():
+            row["Place"] = r["location"] if pd.notna(r["location"]) else ""
+        if (sched["note"].fillna("") != "").any():
+            row["Note"] = r["note"] if pd.notna(r["note"]) else ""
+        for col, label in (extra or {}).items():
+            row[label] = r[col]
+        rows.append(row)
+    # tall enough to show every game without scrolling inside the table
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=35 * (len(rows) + 1) + 3)
+
+
+def chances_for(r):
+    # the model's chances for an upcoming conference game (from the Scout tab's ratings)
+    if r["opp_key"] not in prof.index or r["status"] != "Upcoming":
+        return None
+    venue = r["home_away"] if r["home_away"] in ["home", "away"] else "neutral"
+    return sc.result_chances(*sc.expected_goals(g, prof, us, r["opp_key"], venue))
+
+
+with tab_schedule:
+    season_now = sch.tracker_season()
+    # past seasons come from the box scores we already scraped (games.csv)
+    ours_all = games[games["team"] == us].copy()
+    past = sorted([s for s in ours_all["season"].unique() if s != season_now], reverse=True)
+    options = [f"{season_now} season"] + [str(s) for s in past]
+    pick = st.radio("Season", options, horizontal=True, label_visibility="collapsed")
+
+    if pick == options[0]:
+        # ---------------- this season: the live tracker ----------------
+        sched, source = get_schedule(season_now)
+        st.subheader(f"{season_now} season tracker")
+        if source == "none":
+            st.info(f"The {season_now} schedule isn't on gomightybanyans.com yet. This tab checks the website "
+                    "every few hours and fills in by itself once it's posted, with results added after each game.")
+            with st.expander("Want it here sooner? Type the schedule in yourself"):
+                st.markdown(
+                    f"1. Download the empty schedule below (or run `python schedule.py`, which makes the same file).\n"
+                    f"2. Fill one row per game: **date** like 2027-08-28, **opponent**, and **home_away** "
+                    f"(home, away or neutral). Time and place are optional.\n"
+                    f"3. Save it as `{sch.manual_path(season_now)}` in the app folder and refresh the page.\n\n"
+                    "After each game you can type our score in **goals_for** and theirs in **goals_against**. "
+                    "Once the website has the schedule, the app uses the website instead.")
+                template = pd.DataFrame(columns=["date", "time", "opponent", "home_away", "location",
+                                                 "goals_for", "goals_against"])
+                st.download_button("Download the empty schedule (CSV)", template.to_csv(index=False),
+                                   file_name=f"ncf_{season_now}_manual.csv", mime="text/csv")
+        else:
+            st.caption({"website": "Live from gomightybanyans.com. Checked again every 6 hours, so new results "
+                                   "show up on their own.",
+                        "saved": "From the last copy saved by `python schedule.py` (the website couldn't be reached).",
+                        "manual": f"From the hand-typed file `{sch.manual_path(season_now)}`. The app switches to "
+                                  "the website by itself once the schedule is posted there."}[source])
+            if source == "website" and st.button("🔄 Check the website again now"):
+                get_schedule.clear()  # forget the saved copy so the next run downloads it again
+                st.rerun()
+            sched = sched.sort_values("date").reset_index(drop=True)
+            season_metrics(sched)
+            results_strip(sched)
+
+            # --- next game ---
+            today = pd.Timestamp.today().normalize()
+            upcoming = sched[(sched["status"] == "Upcoming") & (sched["date"] >= today)]
+            if upcoming.empty:
+                st.success("No games left on the schedule. That's the season!")
+            else:
+                nxt = upcoming.iloc[0]
+                days = (nxt["date"] - today).days
+                when = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
+                where = {"home": "at home", "away": "away", "neutral": "at a neutral site"}[nxt["home_away"]]
+                with st.container(border=True):
+                    st.markdown(f"#### Next game: {nxt['opponent']}, {when}")
+                    st.markdown(f"{nxt['date'].strftime('%A, %B %d')}" + (f" · {nxt['time']}" if nxt["time"] else "")
+                                + f" · {where}" + (f" · {nxt['location']}" if nxt["location"] else ""))
+                    chances = chances_for(nxt)
+                    if chances:
+                        st.markdown(f"Model: **{chances['Win']:.0f}%** win · {chances['Tie']:.0f}% tie · "
+                                    f"{chances['Loss']:.0f}% loss")
+                        def pick_next(team=nxt["opp_key"], venue=nxt["home_away"]):
+                            # runs when the button is clicked, before the page redraws: picks this
+                            # opponent and venue in the Scout tab so the report is ready there
+                            st.session_state["opp"] = team
+                            st.session_state["venue"] = venue.title()
+                            st.session_state["scout_ready"] = True
+
+                        st.button(f"Get the {SHORT_NAMES[nxt['opp_key']]} scouting report ready", type="primary",
+                                  on_click=pick_next)
+                        if st.session_state.pop("scout_ready", False):
+                            st.success("Done. Open the **🔍 Scout an opponent** tab at the top.")
+                    else:
+                        st.caption("Not a Sun Conference team, so there's no scouting report for them.")
+
+            # --- every game, with the model's chances for the conference games still to play ---
+            st.markdown("#### All games")
+            sched["Win chance"] = [f"{c['Win']:.0f}%" if c else "" for c in sched.apply(chances_for, axis=1)]
+            schedule_table(sched, extra={"Win chance": "Win chance"} if sched["Win chance"].any() else None)
     else:
-        points = {"Win": 3, "Tie": 1, "Loss": 0}
-        review["expected_pts"] = (3 * review["win"] + review["tie"]) / 100
-        review["real_pts"] = review["actual"].map(points)
-        r1, r2, r3 = st.columns(3)
-        r1.metric("Model called the result", f"{review['correct'].sum()} of {len(review)}")
-        r2.metric("Points the model expected", f"{review['expected_pts'].sum():.1f}",
-                  help="3 × chance to win + 1 × chance to tie, added up over the games")
-        r3.metric("Points we got", f"{review['real_pts'].sum()}",
-                  delta=f"{review['real_pts'].sum() - review['expected_pts'].sum():+.1f}")
+        # ---------------- a past season, from our scraped data ----------------
+        season = int(pick)
+        past_games = ours_all[ours_all["season"] == season].sort_values("date").copy()
+        past_games["status"], past_games["time"], past_games["location"], past_games["note"] = "Final", "", "", ""
+        st.subheader(f"{season} season")
+        if not past_games["conference_game"].any():
+            st.caption("New College wasn't in the Sun Conference yet, so none of these count as conference games.")
+        season_metrics(past_games)
+        results_strip(past_games)
+        schedule_table(past_games, extra={"shots_for": "Shots", "shots_against": "Shots allowed",
+                                          "sog_for": "On target", "sog_against": "On target allowed"})
+        st.caption("Only games with a box score are listed (postponed or canceled games are left out).")
 
-        # one bar per game: the chances the model gave, with the real score on the side
-        review["game"] = review["date"].dt.strftime("%b %d") + " · " + review["opponent"] + \
-            " (" + review["home_away"] + ")"
-        long = review.melt(id_vars=["game", "score", "actual"], value_vars=["win", "tie", "loss"],
-                           var_name="result", value_name="chance")
-        long["result"] = long["result"].str.capitalize()
-        order = list(review["game"])
-        bars = alt.Chart(long).mark_bar().encode(
-            y=alt.Y("game:N", sort=order, title=None, axis=alt.Axis(labelLimit=320)),
-            x=alt.X("chance:Q", title="Model's chances before the game (%)", scale=alt.Scale(domain=[0, 130]),
-                    axis=alt.Axis(values=[0, 25, 50, 75, 100])),
-            color=alt.Color("result:N", scale=RESULT_COLORS, title="Model said"),
-            order=alt.Order("result_order:Q"),
-            tooltip=["game", "result", alt.Tooltip("chance:Q", format=".0f")],
-        ).transform_calculate(result_order="datum.result == 'Win' ? 0 : datum.result == 'Tie' ? 1 : 2")
-        # the real result written to the right of each bar (✓ = the model called it)
-        labels = alt.Chart(review).mark_text(align="left", dx=4, fontWeight="bold").encode(
-            y=alt.Y("game:N", sort=order), x=alt.X("pos:Q"),
-            text=alt.Text("label:N"), color=alt.Color("actual:N", scale=RESULT_COLORS, legend=None),
-        ).transform_calculate(pos="101",
-                              label="(datum.correct ? '✓ ' : '✗ ') + datum.actual + ' ' + datum.score")
-        st.altair_chart((bars + labels).resolve_scale(color="independent").properties(height=36 * len(review)),
-                        width="stretch")
-
-        # takeaways: where we did better or worse than the model expected
-        review["diff"] = review["real_pts"] - review["expected_pts"]
-        beat = review[review["diff"] >= 1]
-        dropped = review[review["diff"] <= -1]
-        ties = (review["actual"] == "Tie").sum()
-        notes = []
-        if len(beat):
-            notes.append(f"**Beat the odds** against {', '.join(beat['opponent'])}: the model expected "
-                         "fewer points than we got.")
-        if len(dropped):
-            notes.append(f"**Dropped points** against {', '.join(dropped['opponent'])}: games the model "
-                         f"expected us to win more often than we did (shots on target in those games: "
-                         f"{', '.join(dropped['sog'])}).")
-        conf_tie_rate = (g["result"] == "T").mean() * 100
-        if ties / len(review) * 100 > conf_tie_rate + 15:
-            notes.append(f"**Lots of ties:** {ties} of {len(review)} games, against about {conf_tie_rate:.0f}% "
-                         "in the conference. The model almost never picks a tie as the single most likely "
-                         "result, so ties count as misses even when it gave them a fair chance.")
-        for n in notes:
-            st.markdown(f"- {n}")
-
-        with st.expander("See the game-by-game table"):
-            table = review[["date", "opponent", "home_away", "win", "tie", "loss", "expected", "predicted",
-                            "score", "actual", "sog"]].copy()
-            table["date"] = table["date"].dt.strftime("%b %d")
-            table = table.rename(columns={"date": "Date", "opponent": "Opponent", "home_away": "Where",
-                                          "win": "Win %", "tie": "Tie %", "loss": "Loss %",
-                                          "expected": "Expected score", "predicted": "Model's pick",
-                                          "score": "Final score", "actual": "Result",
-                                          "sog": "Shots on target"})
-            st.dataframe(table.round(0), hide_index=True, width="stretch")
+    # --- every season side by side ---
+    with st.expander("Every season at a glance"):
+        summary = []
+        for season, sg in ours_all.groupby("season"):
+            conf = sg[sg["conference_game"]]
+            summary.append({
+                "Season": str(season), "Games": len(sg),
+                "Record (W-L-T)": "-".join(str((sg["result"] == r).sum()) for r in ["W", "L", "T"]),
+                "Conference (W-L-T)": "-".join(str((conf["result"] == r).sum()) for r in ["W", "L", "T"])
+                                      if len(conf) else "-",
+                "Conference points": int(conf["points"].sum()) if len(conf) else None,
+                "Goals scored": int(sg["goals_for"].sum()), "Goals allowed": int(sg["goals_against"].sum()),
+            })
+        st.dataframe(pd.DataFrame(summary).sort_values("Season", ascending=False), hide_index=True, width="stretch")
 
 # =====================================================================
 # 3. CONFERENCE RANKINGS
@@ -651,51 +762,3 @@ with tab_players:
             st.dataframe(ours.rename(columns={"player": "Player", "class_2026": "Class (2026)", "status": "Next season",
                                               "games": "Games", "goals": "Goals", "assists": "Assists",
                                               "shots": "Shots"}), hide_index=True, width="stretch")
-
-# =====================================================================
-# 6. ABOUT THE DATA
-# =====================================================================
-with tab_data:
-    st.subheader("Where the data comes from")
-    st.markdown(
-        "- Scraped with `scraper.py` from the stats page of each Sun Conference school's athletics website "
-        "(New College, Keiser, St. Thomas, SCAD Savannah, Southeastern, Florida Memorial, Webber, Ave Maria, Warner).\n"
-        "- Box scores of every game scraped with `boxscores.py` (goal minutes, scorers, assists, fouls).\n"
-        "- Game-day weather from the **Open-Meteo** historical weather API with `weather.py`.\n"
-        "- Cleaned with `clean.py`: names fixed, dates unified, scores split into for/against, "
-        "conference games tagged, box scores and weather matched to each game.\n"
-        f"- **{len(games)} games**, **{len(goals)} goals** with the minute and scorer, and "
-        f"**{len(players)} player seasons**, 2023 to 2026.")
-
-    st.subheader("Missing data")
-    st.markdown("The main stats have **no empty cells** after cleaning. The gaps are whole games: "
-                "New College has no 2023 conference games (it joined in 2024), and 2026 is still being played. "
-                f"Box score extras are missing for {games['fouls_for'].isna().sum()} games, and weather is missing for "
-                f"{games['temp_max_f'].isna().sum()} games played away from the 9 conference fields (we only know "
-                "where those 9 fields are).")
-    counts = eda.games_per_team_season(games).reset_index().melt(id_vars="team_name", var_name="season",
-                                                                 value_name="games")
-    st.altair_chart(
-        alt.Chart(counts).mark_rect().encode(
-            x=alt.X("season:O", title="Season", axis=alt.Axis(labelAngle=0)),
-            y=alt.Y("team_name:N", title=None, axis=alt.Axis(labelLimit=250)),
-            color=alt.Color("games:Q", scale=alt.Scale(range=["#f5f1e6", GOLD, NAVY]), legend=alt.Legend(title="Games")),
-            tooltip=[alt.Tooltip("team_name:N", title="Team"), "season", "games"],
-        ).properties(height=300) +
-        alt.Chart(counts).mark_text(fontSize=13).encode(x="season:O", y="team_name:N", text="games:Q"),
-        width="stretch")
-
-    st.subheader("Outliers")
-    out, (low, high) = eda.outlier_games(games)
-    st.markdown(f"Using the IQR rule, a game is an outlier if the goal difference is below {low:.1f} or above "
-                f"{high:.1f}. That flags **{len(out)} blowouts**. We keep them because they are real results, "
-                "but they pull averages up for strong teams.")
-    box_col, _ = st.columns([3, 2])
-    box_col.pyplot(eda.goal_diff_boxplot(games))
-    with st.expander("See the blowout games"):
-        o = out.rename(columns=GAME_LABELS)
-        o["Date"] = o["Date"].dt.strftime("%b %d, %Y")
-        st.dataframe(o, hide_index=True, width="stretch")
-
-    with st.expander("Summary statistics for every game"):
-        st.dataframe(eda.describe_games(games).rename(columns=GAME_LABELS), width="stretch")

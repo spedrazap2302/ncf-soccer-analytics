@@ -9,10 +9,8 @@ A Streamlit app for New College of Florida men's soccer. Pick a Sun Conference o
 ## What's in the app
 
 - **Scout an opponent:** win, tie and loss chances for home, away or neutral games, the most likely score, strengths and weaknesses, goal timing, recent form, who to watch (and whether they return next season), a game plan, and the AI scouting report.
-- **Our season vs the model:** every New College conference game, what the model predicted before the game, and what happened.
-- **Conference rankings, what wins games, players, and about the data:** the nine teams side by side, the stats linked to winning, player leaderboards by season, and returning players.
-
-![Our season vs the model](assets/screenshots/season.png)
+- **Schedule:** a tracker for the coming season (record, conference points, the next game with its win chance, every result) and the games and results of every past season. It reads the schedule from gomightybanyans.com on its own once it's posted (checked every 6 hours). Before that, run `python schedule.py` to make `data/schedule/ncf_<season>_manual.csv` and type the games in. `python schedule.py 2026` reads a past season, a quick way to check the reading still works.
+- **Conference rankings, what wins games and players:** the nine teams side by side, the stats linked to winning, player leaderboards by season, and returning players.
 
 ## Data
 
