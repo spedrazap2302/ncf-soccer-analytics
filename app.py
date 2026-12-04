@@ -122,6 +122,89 @@ st.markdown(f"""
   </div>
 </div>""", unsafe_allow_html=True)
 
+# ---------- look and feel ----------
+# CSS = the styling language of web pages. Streamlit lets us add our own, so the app looks like
+# a Mighty Banyans page instead of a plain report: rounded cards, soft shadows, a hover effect,
+# navy and gold everywhere. Each rule says "elements like this" { "look like this" }.
+st.markdown(f"""<style>
+/* tabs: bigger, with a gold bar under the one that's open */
+.stTabs [data-baseweb="tab-list"] {{ gap: 6px; }}
+.stTabs [data-baseweb="tab"] {{ font-weight: 700; padding: 8px 14px; border-radius: 8px 8px 0 0; }}
+.stTabs [data-baseweb="tab"]:hover {{ background: #f5f1e6; }}
+.stTabs [data-baseweb="tab-highlight"] {{ background-color: {GOLD}; height: 4px; }}
+/* Streamlit's number boxes and bordered boxes become white cards that lift when you hover them */
+[data-testid="stMetric"] {{ background: white; border: 1px solid #ece6d6; border-top: 4px solid {GOLD};
+  border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(12,35,64,.06); transition: all .2s; }}
+[data-testid="stMetric"]:hover {{ transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,35,64,.12); }}
+[data-testid="stMetricValue"] {{ font-weight: 800; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 12px; transition: box-shadow .2s; }}
+[data-testid="stVerticalBlockBorderWrapper"]:hover {{ box-shadow: 0 6px 18px rgba(12,35,64,.10); }}
+.stButton button {{ border-radius: 10px; font-weight: 700; transition: all .15s; }}
+.stButton button:hover {{ transform: translateY(-1px); box-shadow: 0 4px 12px rgba(12,35,64,.18); }}
+h2, h3 {{ letter-spacing: -0.3px; }}
+
+/* schedule: the four number tiles */
+.stat-row {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 4px; }}
+.stat-tile {{ background: white; border: 1px solid #ece6d6; border-radius: 14px; padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(12,35,64,.06); position: relative; overflow: hidden; transition: all .2s; }}
+.stat-tile:before {{ content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: {GOLD}; }}
+.stat-tile:hover {{ transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,35,64,.12); }}
+.stat-label {{ font-size: .78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8a7a4c; }}
+.stat-value {{ font-size: 2rem; font-weight: 800; color: {NAVY}; line-height: 1.15; }}
+.stat-sub {{ font-size: .78rem; color: #7b8794; }}
+@media (max-width: 700px) {{ .stat-row {{ grid-template-columns: repeat(2, 1fr); }} }}
+
+/* schedule: the game cards */
+.month {{ font-size: .8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #8a7a4c;
+  margin: 18px 0 6px; border-bottom: 1px solid #ece6d6; padding-bottom: 4px; }}
+.game-card {{ display: flex; align-items: center; gap: 14px; background: white; border: 1px solid #ece6d6;
+  border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(12,35,64,.05);
+  transition: all .18s; }}
+.game-card:hover {{ transform: translateX(4px); border-color: {GOLD}; box-shadow: 0 8px 22px rgba(12,35,64,.12); }}
+.date-block {{ min-width: 52px; text-align: center; background: {NAVY}; color: white; border-radius: 10px;
+  padding: 5px 4px; line-height: 1.05; }}
+.date-block .dm {{ font-size: .65rem; font-weight: 700; color: {GOLD}; letter-spacing: 1px; }}
+.date-block .dd {{ font-size: 1.35rem; font-weight: 800; }}
+.date-block .dw {{ font-size: .65rem; opacity: .8; }}
+.team-logo {{ object-fit: contain; flex-shrink: 0; }}
+.team-initials {{ border-radius: 50%; background: #f5f1e6; color: {NAVY}; font-weight: 800; display: flex;
+  align-items: center; justify-content: center; flex-shrink: 0; font-size: .85rem; border: 2px solid #ece6d6; }}
+.game-main {{ flex: 1; min-width: 0; }}
+.game-opp {{ font-weight: 700; font-size: 1.02rem; color: {NAVY}; }}
+.game-opp .where {{ color: #8a7a4c; font-weight: 600; font-size: .85rem; }}
+.game-tags {{ margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }}
+.tag {{ font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef1f5; color: #52606d; }}
+.tag-home {{ background: #e3ecf7; color: {NAVY}; }}
+.tag-away {{ background: #f3ece0; color: #7a5b1f; }}
+.tag-conf {{ background: {GOLD}; color: white; }}
+.tag-chance {{ background: #e6f4ec; color: #1f7a45; }}
+.game-sub {{ font-size: .78rem; color: #7b8794; margin-top: 3px; }}
+.badge {{ min-width: 78px; text-align: center; font-weight: 800; font-size: 1.05rem; border-radius: 10px;
+  padding: 8px 10px; color: white; }}
+.badge span {{ display: inline-block; margin-right: 6px; opacity: .85; }}
+.badge-W {{ background: linear-gradient(135deg, #34b36a, #23874c); }}
+.badge-T {{ background: linear-gradient(135deg, #a7afb8, #848d97); }}
+.badge-L {{ background: linear-gradient(135deg, #e25b5b, #b93434); }}
+.badge-off {{ background: #eef1f5; color: #7b8794; font-size: .8rem; }}
+.badge-next {{ background: white; color: {NAVY}; border: 2px solid {NAVY}; font-size: .9rem; }}
+
+/* schedule: the big next-game card */
+.next-card {{ background: radial-gradient(circle at 15% 20%, #1d3a63 0%, {NAVY} 55%); border-bottom: 5px solid {GOLD};
+  border-radius: 18px; padding: 18px 24px 20px; color: white; margin: 4px 0 14px;
+  box-shadow: 0 10px 30px rgba(12,35,64,.25); }}
+.next-label {{ color: {GOLD}; font-weight: 800; letter-spacing: 3px; font-size: .8rem; }}
+.next-teams {{ display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 8px; }}
+.next-teams .team-logo, .next-teams .team-initials {{ background: white; border-radius: 50%; padding: 8px;
+  box-shadow: 0 0 0 4px rgba(179,155,90,.35); }}
+.next-vs {{ flex: 1; text-align: center; }}
+.next-count {{ font-size: 2.2rem; font-weight: 900; color: {GOLD}; letter-spacing: 1px; line-height: 1.1; }}
+.next-opp {{ font-size: 1.35rem; font-weight: 800; }}
+.next-info {{ color: #d9d2bd; font-size: .9rem; margin-top: 2px; }}
+.odds {{ display: flex; height: 26px; border-radius: 999px; overflow: hidden; margin-top: 14px; font-size: .75rem;
+  font-weight: 700; }}
+.odds div {{ display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }}
+</style>""", unsafe_allow_html=True)
+
 tab_scout, tab_schedule, tab_conf, tab_wins, tab_players = st.tabs(
     ["🔍 Scout an opponent", "📅 Schedule", "🏆 Conference rankings", "💡 What wins games", "⚽ Players"])
 
@@ -359,13 +442,40 @@ with tab_scout:
 # =====================================================================
 # 2. SCHEDULE: this season's games and results, and every past season
 # =====================================================================
+# The game list and the next-game card are built from small pieces of HTML (the language web pages
+# are written in) with our own styles, because Streamlit's tables can't show logos or colored badges.
+# The styles (the CSS) are at the top of the app, in the <style> block.
 RESULT_WORDS = {"W": "Win", "T": "Tie", "L": "Loss"}
-RESULT_ICONS = {"W": "✅", "T": "➖", "L": "❌"}
 STRIP_COLORS = alt.Scale(domain=["Win", "Tie", "Loss", "Not played yet"],
                          range=["#2e9e5b", "#9aa3ad", "#d64545", "#e8e3d3"])
 
 
-def season_metrics(sched):
+@st.cache_data
+def logo_src(team):
+    # a conference team's logo as text the page can show without a separate file ("" if we don't have it)
+    path = f"assets/logos/{team}.png"
+    if not team or not os.path.exists(path):
+        return ""
+    with open(path, "rb") as f:
+        data = f.read()
+    kind = "webp" if data[:4] == b"RIFF" else "png"  # the files are really WebP pictures
+    return f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
+
+
+def logo_html(opp_key, url, name, size=44):
+    # our saved logo for conference teams, the website's logo for everyone else,
+    # and a circle with the school's initials if there is no logo at all
+    src = logo_src(opp_key) if isinstance(opp_key, str) else ""
+    if not src and isinstance(url, str) and url:
+        src = url
+    if src:
+        return f'<img class="team-logo" src="{src}" style="width:{size}px;height:{size}px">'
+    words = [w for w in str(name).replace("(", "").split() if w[0].isupper()]
+    initials = "".join(w[0] for w in words[:2]) or "?"
+    return f'<div class="team-initials" style="width:{size}px;height:{size}px">{initials}</div>'
+
+
+def stat_tiles(sched):
     # the four numbers at the top: record, conference record, conference points, goals
     played = sched[sched["result"].isin(["W", "T", "L"])]
     conf = played[played["conference_game"]]
@@ -374,65 +484,129 @@ def season_metrics(sched):
         # written win-loss-tie, the way the athletics website shows it
         return "-".join(str((df["result"] == r).sum()) for r in ["W", "L", "T"])
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Record (W-L-T)", record(played) if len(played) else "0-0-0")
-    c2.metric("Conference (W-L-T)", record(conf) if len(conf) else "0-0-0")
-    c3.metric("Conference points", int(conf["result"].map({"W": 3, "T": 1, "L": 0}).sum()),
-              help="3 for a win, 1 for a tie")
-    c4.metric("Goals scored – allowed",
-              f"{int(played['goals_for'].sum())} – {int(played['goals_against'].sum())}" if len(played) else "0 – 0")
+    points = int(conf["result"].map({"W": 3, "T": 1, "L": 0}).sum())
+    tiles = [("Record", record(played), "wins - losses - ties"),
+             ("Sun Conference", record(conf), "wins - losses - ties"),
+             ("Conference points", str(points), "3 a win, 1 a tie"),
+             ("Goals", f"{int(played['goals_for'].sum())}–{int(played['goals_against'].sum())}", "scored – allowed")]
+    html = "".join(f'<div class="stat-tile"><div class="stat-label">{a}</div><div class="stat-value">{b}</div>'
+                   f'<div class="stat-sub">{c}</div></div>' for a, b, c in tiles)
+    st.markdown(f'<div class="stat-row">{html}</div>', unsafe_allow_html=True)
 
 
 def results_strip(sched):
-    # one colored square per game, in order: a quick look at how the season is going
+    # one colored square per game, in order: hover a square to see the game
     strip = sched.reset_index(drop=True).copy()
     strip["n"] = strip.index + 1
+    strip["row"] = ""  # every square on the same line
     strip["Result"] = strip["result"].map(RESULT_WORDS).fillna("Not played yet")
     strip["letter"] = strip["result"].fillna("")
     strip["Date"] = strip["date"].dt.strftime("%b %d").fillna("TBA")
     strip["Score"] = strip.apply(lambda r: f"{int(r['goals_for'])}-{int(r['goals_against'])}"
                                  if pd.notna(r["result"]) else "", axis=1)
-    strip["row"] = ""  # every square on the same line
     base = alt.Chart(strip).encode(
         x=alt.X("n:O", title=None, axis=None),
         y=alt.Y("row:N", title=None, axis=None),
         tooltip=["Date", alt.Tooltip("opponent:N", title="Opponent"), "Result", "Score"])
-    squares = base.mark_rect(cornerRadius=4, stroke="white", strokeWidth=3).encode(
+    squares = base.mark_rect(cornerRadius=6, stroke="white", strokeWidth=4).encode(
         color=alt.Color("Result:N", scale=STRIP_COLORS, legend=None))  # the W/T/L letters say it already
-    letters = base.mark_text(color="white", fontWeight="bold").encode(text="letter:N")
+    letters = base.mark_text(color="white", fontWeight="bold", fontSize=14).encode(text="letter:N")
     st.altair_chart((squares + letters).properties(height=56), width="stretch")
 
 
-def schedule_table(sched, extra=None):
-    # the game list, written the way a coach reads a schedule
-    rows = []
-    for _, r in sched.iterrows():
-        where = {"home": "vs", "away": "at", "neutral": "vs"}.get(r["home_away"], "vs")
-        if r["result"] in RESULT_ICONS:
-            result = f"{RESULT_ICONS[r['result']]} {r['result']} {int(r['goals_for'])}-{int(r['goals_against'])}"
-        elif r["status"] in ["Postponed", "Canceled"]:
-            result = r["status"]
-        else:
-            result = r["time"] or "Time TBA"
-        row = {"Date": r["date"].strftime("%a, %b %d") if pd.notna(r["date"]) else "TBA",
-               "Opponent": f"{where} {r['opponent']}" + (" (neutral site)" if r["home_away"] == "neutral" else ""),
-               "Sun Conference": "⭐" if r["conference_game"] else "",
-               "Result / time": result}
-        # only show the Place and Note columns if at least one game has them
-        if (sched["location"].fillna("") != "").any():
-            row["Place"] = r["location"] if pd.notna(r["location"]) else ""
-        if (sched["note"].fillna("") != "").any():
-            row["Note"] = r["note"] if pd.notna(r["note"]) else ""
-        for col, label in (extra or {}).items():
-            row[label] = r[col]
-        rows.append(row)
-    # tall enough to show every game without scrolling inside the table
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=35 * (len(rows) + 1) + 3)
+def points_race(sched):
+    # conference points added up game by game: hover the line to see each game
+    conf = sched[sched["conference_game"] & sched["result"].isin(["W", "T", "L"])].copy()
+    if len(conf) < 2:
+        return
+    conf["Points"] = conf["result"].map({"W": 3, "T": 1, "L": 0}).cumsum()
+    conf["Game"] = range(1, len(conf) + 1)
+    conf["Result"] = conf["result"].map(RESULT_WORDS)
+    conf["Score"] = conf["goals_for"].astype(int).astype(str) + "-" + conf["goals_against"].astype(int).astype(str)
+    conf["Max"] = conf["Game"] * 3  # what a perfect record would have
+    tips = [alt.Tooltip("Game:Q", title="Conference game"), alt.Tooltip("opponent:N", title="Opponent"),
+            "Result", "Score", alt.Tooltip("Points:Q", title="Points so far")]
+    best = alt.Chart(conf).mark_line(strokeDash=[4, 4], color="#c9ced6").encode(x="Game:Q", y="Max:Q")
+    area = alt.Chart(conf).mark_area(color=GOLD, opacity=0.18, interpolate="monotone").encode(x="Game:Q", y="Points:Q")
+    line = alt.Chart(conf).mark_line(color=NAVY, strokeWidth=3, interpolate="monotone").encode(
+        x=alt.X("Game:Q", title="Conference game", axis=alt.Axis(tickMinStep=1)),
+        y=alt.Y("Points:Q", title="Points"))
+    dots = alt.Chart(conf).mark_circle(size=140, stroke="white", strokeWidth=2).encode(
+        x="Game:Q", y="Points:Q", color=alt.Color("Result:N", scale=RESULT_COLORS, legend=None), tooltip=tips)
+    st.markdown("##### Conference points, game by game")
+    st.altair_chart((best + area + line + dots).properties(height=230), width="stretch")
+    st.caption("Dashed line = winning every conference game. Hover a dot to see the game.")
+
+
+def game_card(r, chances=None, extra=""):
+    # one game as a card: date block, logo, opponent, tags and the result badge
+    d = r["date"]
+    date_block = (f'<div class="date-block"><div class="dm">{d.strftime("%b").upper()}</div>'
+                  f'<div class="dd">{d.day}</div><div class="dw">{d.strftime("%a")}</div></div>'
+                  if pd.notna(d) else '<div class="date-block"><div class="dd">TBA</div></div>')
+    where = {"home": "vs", "away": "at", "neutral": "vs"}.get(r["home_away"], "vs")
+    tags = [f'<span class="tag tag-{r["home_away"]}">{r["home_away"].title()}</span>']
+    if r["conference_game"]:
+        tags.append('<span class="tag tag-conf">★ Sun Conference</span>')
+    if isinstance(r.get("note"), str) and r["note"]:
+        tags.append(f'<span class="tag">{r["note"]}</span>')
+    if chances:
+        tags.append(f'<span class="tag tag-chance">Model: {chances["Win"]:.0f}% win</span>')
+    place = r.get("location") if isinstance(r.get("location"), str) else ""
+    sub = " · ".join(x for x in [place, extra] if x)
+    if r["result"] in RESULT_WORDS:
+        badge = (f'<div class="badge badge-{r["result"]}"><span>{r["result"]}</span>'
+                 f'{int(r["goals_for"])}-{int(r["goals_against"])}</div>')
+    elif r["status"] in ["Postponed", "Canceled"]:
+        badge = f'<div class="badge badge-off">{r["status"]}</div>'
+    else:
+        badge = f'<div class="badge badge-next">{r["time"] or "TBA"}</div>'
+    return (f'<div class="game-card">{date_block}{logo_html(r.get("opp_key"), r.get("logo"), r["opponent"])}'
+            f'<div class="game-main"><div class="game-opp"><span class="where">{where}</span> {r["opponent"]}</div>'
+            f'<div class="game-tags">{"".join(tags)}</div>'
+            + (f'<div class="game-sub">{sub}</div>' if sub else "") +
+            f'</div>{badge}</div>')
+
+
+def game_list(sched, extras=None):
+    # all the cards, with a heading for each month
+    html, month = [], None
+    for i, r in sched.reset_index(drop=True).iterrows():
+        m = r["date"].strftime("%B") if pd.notna(r["date"]) else "Date to be announced"
+        if m != month:
+            html.append(f'<div class="month">{m}</div>')
+            month = m
+        html.append(game_card(r, chances_for(r), extras[i] if extras else ""))
+    st.markdown("".join(html), unsafe_allow_html=True)
+
+
+def next_game_card(nxt, chances):
+    # the big navy card for the next game, like a match-day poster
+    today = pd.Timestamp.today().normalize()
+    days = (nxt["date"] - today).days
+    count = "TODAY" if days == 0 else "TOMORROW" if days == 1 else f"{days} DAYS"
+    venue = {"home": "Home", "away": "Away", "neutral": "Neutral site"}[nxt["home_away"]]
+    info = " · ".join(x for x in [nxt["date"].strftime("%A, %B %d"), nxt["time"], venue,
+                                  nxt["location"] if isinstance(nxt["location"], str) else ""] if x)
+    bar = ""
+    if chances:
+        w, t, l = chances["Win"], chances["Tie"], chances["Loss"]
+        bar = (f'<div class="odds"><div style="width:{w}%;background:#2e9e5b">{w:.0f}% win</div>'
+               f'<div style="width:{t}%;background:#9aa3ad">{t:.0f}%</div>'
+               f'<div style="width:{l}%;background:#d64545">{l:.0f}%</div></div>')
+    home_logo = logo_html("ncf", "", "New College", size=72)
+    away_logo = logo_html(nxt.get("opp_key"), nxt.get("logo"), nxt["opponent"], size=72)
+    st.markdown(
+        f'<div class="next-card"><div class="next-label">NEXT GAME</div>'
+        f'<div class="next-teams">{home_logo}<div class="next-vs">'
+        f'<div class="next-count">{count}</div><div class="next-opp">vs {nxt["opponent"]}</div>'
+        f'<div class="next-info">{info}</div></div>{away_logo}</div>{bar}</div>',
+        unsafe_allow_html=True)
 
 
 def chances_for(r):
     # the model's chances for an upcoming conference game (from the Scout tab's ratings)
-    if r["opp_key"] not in prof.index or r["status"] != "Upcoming":
+    if r.get("opp_key") not in prof.index or r["status"] != "Upcoming":
         return None
     venue = r["home_away"] if r["home_away"] in ["home", "away"] else "neutral"
     return sc.result_chances(*sc.expected_goals(g, prof, us, r["opp_key"], venue))
@@ -444,15 +618,19 @@ with tab_schedule:
     ours_all = games[games["team"] == us].copy()
     past = sorted([s for s in ours_all["season"].unique() if s != season_now], reverse=True)
     options = [f"{season_now} season"] + [str(s) for s in past]
-    pick = st.radio("Season", options, horizontal=True, label_visibility="collapsed")
+    pick = st.segmented_control("Season", options, default=options[0], label_visibility="collapsed") or options[0]
 
     if pick == options[0]:
         # ---------------- this season: the live tracker ----------------
         sched, source = get_schedule(season_now)
-        st.subheader(f"{season_now} season tracker")
         if source == "none":
-            st.info(f"The {season_now} schedule isn't on gomightybanyans.com yet. This tab checks the website "
-                    "every few hours and fills in by itself once it's posted, with results added after each game.")
+            st.markdown(
+                f'<div class="next-card"><div class="next-label">{season_now} SEASON</div>'
+                f'<div class="next-teams">{logo_html("ncf", "", "New College", size=72)}<div class="next-vs">'
+                f'<div class="next-count">COMING SOON</div><div class="next-opp">The {season_now} schedule '
+                f'isn\'t posted yet</div><div class="next-info">This tab checks gomightybanyans.com every few '
+                f'hours and fills in by itself once it is, with results added after each game.</div></div>'
+                f'</div></div>', unsafe_allow_html=True)
             with st.expander("Want it here sooner? Type the schedule in yourself"):
                 st.markdown(
                     f"1. Download the empty schedule below (or run `python schedule.py`, which makes the same file).\n"
@@ -466,66 +644,57 @@ with tab_schedule:
                 st.download_button("Download the empty schedule (CSV)", template.to_csv(index=False),
                                    file_name=f"ncf_{season_now}_manual.csv", mime="text/csv")
         else:
-            st.caption({"website": "Live from gomightybanyans.com. Checked again every 6 hours, so new results "
-                                   "show up on their own.",
-                        "saved": "From the last copy saved by `python schedule.py` (the website couldn't be reached).",
-                        "manual": f"From the hand-typed file `{sch.manual_path(season_now)}`. The app switches to "
-                                  "the website by itself once the schedule is posted there."}[source])
-            if source == "website" and st.button("🔄 Check the website again now"):
-                get_schedule.clear()  # forget the saved copy so the next run downloads it again
-                st.rerun()
             sched = sched.sort_values("date").reset_index(drop=True)
-            season_metrics(sched)
-            results_strip(sched)
-
-            # --- next game ---
             today = pd.Timestamp.today().normalize()
             upcoming = sched[(sched["status"] == "Upcoming") & (sched["date"] >= today)]
             if upcoming.empty:
-                st.success("No games left on the schedule. That's the season!")
+                st.success(f"No games left on the {season_now} schedule. That's the season!")
             else:
                 nxt = upcoming.iloc[0]
-                days = (nxt["date"] - today).days
-                when = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
-                where = {"home": "at home", "away": "away", "neutral": "at a neutral site"}[nxt["home_away"]]
-                with st.container(border=True):
-                    st.markdown(f"#### Next game: {nxt['opponent']}, {when}")
-                    st.markdown(f"{nxt['date'].strftime('%A, %B %d')}" + (f" · {nxt['time']}" if nxt["time"] else "")
-                                + f" · {where}" + (f" · {nxt['location']}" if nxt["location"] else ""))
-                    chances = chances_for(nxt)
-                    if chances:
-                        st.markdown(f"Model: **{chances['Win']:.0f}%** win · {chances['Tie']:.0f}% tie · "
-                                    f"{chances['Loss']:.0f}% loss")
-                        def pick_next(team=nxt["opp_key"], venue=nxt["home_away"]):
-                            # runs when the button is clicked, before the page redraws: picks this
-                            # opponent and venue in the Scout tab so the report is ready there
-                            st.session_state["opp"] = team
-                            st.session_state["venue"] = venue.title()
-                            st.session_state["scout_ready"] = True
+                chances = chances_for(nxt)
+                next_game_card(nxt, chances)
+                if chances:
+                    def pick_next(team=nxt["opp_key"], venue=nxt["home_away"]):
+                        # runs when the button is clicked, before the page redraws: picks this
+                        # opponent and venue in the Scout tab so the report is ready there
+                        st.session_state["opp"] = team
+                        st.session_state["venue"] = venue.title()
+                        st.session_state["scout_ready"] = True
 
-                        st.button(f"Get the {SHORT_NAMES[nxt['opp_key']]} scouting report ready", type="primary",
-                                  on_click=pick_next)
-                        if st.session_state.pop("scout_ready", False):
-                            st.success("Done. Open the **🔍 Scout an opponent** tab at the top.")
-                    else:
-                        st.caption("Not a Sun Conference team, so there's no scouting report for them.")
+                    st.button(f"🔍 Get the {SHORT_NAMES[nxt['opp_key']]} scouting report ready", type="primary",
+                              on_click=pick_next)
+                    if st.session_state.pop("scout_ready", False):
+                        st.success("Done. Open the **🔍 Scout an opponent** tab at the top.")
 
-            # --- every game, with the model's chances for the conference games still to play ---
-            st.markdown("#### All games")
-            sched["Win chance"] = [f"{c['Win']:.0f}%" if c else "" for c in sched.apply(chances_for, axis=1)]
-            schedule_table(sched, extra={"Win chance": "Win chance"} if sched["Win chance"].any() else None)
+            stat_tiles(sched)
+            results_strip(sched)
+            points_race(sched)
+            game_list(sched)
+
+            src_col, btn_col = st.columns([4, 1])
+            src_col.caption({"website": "Live from gomightybanyans.com, checked again every 6 hours, so new "
+                                        "results show up on their own.",
+                             "saved": "From the last copy saved by `python schedule.py` (the website couldn't "
+                                      "be reached).",
+                             "manual": f"From the hand-typed file `{sch.manual_path(season_now)}`. The app switches "
+                                       "to the website by itself once the schedule is posted there."}[source])
+            if source == "website" and btn_col.button("🔄 Check again now"):
+                get_schedule.clear()  # forget the saved copy so the next run downloads it again
+                st.rerun()
     else:
         # ---------------- a past season, from our scraped data ----------------
         season = int(pick)
         past_games = ours_all[ours_all["season"] == season].sort_values("date").copy()
-        past_games["status"], past_games["time"], past_games["location"], past_games["note"] = "Final", "", "", ""
-        st.subheader(f"{season} season")
+        past_games["status"], past_games["time"], past_games["note"], past_games["logo"] = "Final", "", "", ""
+        past_games["location"] = ""
         if not past_games["conference_game"].any():
             st.caption("New College wasn't in the Sun Conference yet, so none of these count as conference games.")
-        season_metrics(past_games)
+        stat_tiles(past_games)
         results_strip(past_games)
-        schedule_table(past_games, extra={"shots_for": "Shots", "shots_against": "Shots allowed",
-                                          "sog_for": "On target", "sog_against": "On target allowed"})
+        points_race(past_games)
+        extras = [f"Shots {r.shots_for}–{r.shots_against} · on target {r.sog_for}–{r.sog_against}"
+                  for r in past_games.itertuples()]
+        game_list(past_games, extras)
         st.caption("Only games with a box score are listed (postponed or canceled games are left out).")
 
     # --- every season side by side ---

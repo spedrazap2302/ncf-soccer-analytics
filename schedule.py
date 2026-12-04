@@ -37,7 +37,7 @@ CONF_WORDS = {"keiser": "keiser", "st. thomas": "stthomas", "scad": "scad", "sou
 
 # the columns every schedule table has, whether it came from the website or the manual file
 COLUMNS = ["date", "time", "opponent", "opp_key", "home_away", "location", "conference_game",
-           "note", "status", "result", "goals_for", "goals_against"]
+           "note", "status", "result", "goals_for", "goals_against", "logo"]
 
 
 def tracker_season(today=None):
@@ -85,7 +85,10 @@ def season_links(page):
     # the season dropdown: {"2026": "/sports/mens-soccer/schedule/2026", "2024-25": ...}
     tree = lxml_html.fromstring(page)
     links = {}
-    for option in tree.xpath(f"//select[{has_class('sidearm-schedule-select-season')}]/option"):
+    # the dropdown is <select id="sidearm-schedule-select-season"> (the class only gets added later
+    # by the page's JavaScript, which requests doesn't run), so we look for the id or the class
+    for option in tree.xpath(f"//select[@id='sidearm-schedule-select-season' or "
+                             f"{has_class('sidearm-schedule-select-season')}]//option"):
         label = option.text_content().strip()
         if label and option.get("value"):
             links[label] = option.get("value")
@@ -102,6 +105,11 @@ def find_season_url(season):
     for label, link in season_links(page).items():
         if label[:4] == str(season):
             return BASE + link if link.startswith("/") else link
+    # backup plan if the dropdown ever changes: the page's own title says which season it shows,
+    # like "2026 Men's Soccer Schedule"
+    found = re.search(r"(\d{4})(?:-\d{2})? Men's Soccer Schedule", page)
+    if found and found.group(1) == str(season):
+        return SCHEDULE_URL
     return None
 
 
@@ -159,7 +167,16 @@ def parse_game(li, season):
     logo = row.xpath(f".//div[{has_class('sidearm-schedule-game-conference')}]//img")
     conference_game = bool(logo) or opp_key is not None
 
-    return {"date": game_date, "time": time, "opponent": opponent, "opp_key": opp_key,
+    # the opponent's logo (the site lazy-loads images: the real address is in data-src,
+    # and src holds a gray placeholder called site.png until you scroll to it)
+    logo = ""
+    for img in li.xpath(f".//div[{has_class('sidearm-schedule-game-opponent-logo')}]//img"):
+        src = img.get("data-src") or img.get("src") or ""
+        if src and "site.png" not in src:
+            logo = BASE + src if src.startswith("/") else src
+            break
+
+    return {"logo": logo, "date": game_date, "time": time, "opponent": opponent, "opp_key": opp_key,
             "home_away": home_away, "location": location, "conference_game": conference_game,
             "note": note or ("Conference tournament" if "tourney" in classes else ""),
             "status": status, "result": result, "goals_for": goals_for, "goals_against": goals_against}
@@ -211,7 +228,7 @@ def read_manual(season):
     if df.empty:
         return pd.DataFrame(columns=COLUMNS)
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
-    for col in ["time", "location", "note"]:
+    for col in ["time", "location", "note", "logo"]:
         df[col] = df[col].fillna("") if col in df else ""
     df["home_away"] = df["home_away"].fillna("home").str.lower().str.strip()
     df["opp_key"] = df["opponent"].map(conference_key)
